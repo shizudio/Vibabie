@@ -31,6 +31,30 @@ test('upload strips metadata, rounds stored coordinates and returns stable id', 
   assert.equal((await request()).body.id, res.body.id)
 })
 
+test('uploading the same picture again keeps only the latest location and removes older copies', async () => {
+  let saved
+  const removed = []
+  const first = await request({ store: { save: async (...args) => { saved = args } } })
+  const clean = saved[1]
+  const legacy = 'b'.repeat(64), other = 'c'.repeat(64)
+  const backfilled = []
+  const store = {
+    save: async (...args) => { saved = args },
+    remove: async id => { removed.push(id) },
+    saveRecord: async (id, record) => { backfilled.push([id, record.imageHash]) },
+    // A legacy copy of this picture with no imageHash, a different picture, and the record itself.
+    list: async () => ({ photos: [{ id: legacy, capturedAt: body.capturedAt }, { id: other, capturedAt: body.capturedAt, imageHash: other }, { id: first.body.id, capturedAt: body.capturedAt, imageHash: first.body.id }], cursor: null }),
+    image: async id => (id === legacy ? clean : null),
+  }
+  const moved = await request({ body: { ...body, latitude: 39.91, longitude: 116.39 }, store })
+  assert.equal(moved.statusCode, 200)
+  assert.equal(moved.body.id, first.body.id)
+  assert.equal(moved.body.latitude, 39.91)
+  assert.equal(saved[2].imageHash, first.body.id)
+  assert.deepEqual(removed, [legacy])
+  assert.deepEqual(backfilled, [[legacy, first.body.id]])
+})
+
 test('streamed JSON and missing coordinates work', async () => {
   const { latitude, longitude, ...withoutLocation } = body
   const res = await request({ chunks: [JSON.stringify(withoutLocation)] })

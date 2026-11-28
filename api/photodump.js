@@ -96,10 +96,39 @@ const storage = {
     await put(`photodump/images/${id}.jpg`, image, { ...options, contentType: 'image/jpeg' })
     await put(`photodump/records/${id}.json`, JSON.stringify(record), { ...options, contentType: 'application/json' })
   },
+  async saveRecord(id, record, token) {
+    const { put } = await import('@vercel/blob')
+    await put(`photodump/records/${id}.json`, JSON.stringify(record), { access: 'private', token, addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' })
+  },
   async remove(id, token) {
     const { del } = await import('@vercel/blob')
     await del([`photodump/records/${id}.json`, `photodump/images/${id}.jpg`], { token })
   },
+}
+
+// Ids of stored records that hold the same picture under a different id.
+// Records written before ids became picture-only carry no imageHash: their image is hashed once
+// and the hash written back, so later uploads only read the small record files.
+async function findCopies(store, imageHash, token) {
+  const copies = []
+  let cursor
+  do {
+    const page = await store.list(cursor, token)
+    // A page is at most 50 records; hash its legacy images in parallel so the one-time backfill fits a function's time limit.
+    await Promise.all(page.photos.map(async record => {
+      if (!record || !ID.test(record.id) || record.id === imageHash) return
+      let hash = typeof record.imageHash === 'string' ? record.imageHash : null
+      if (!hash) {
+        const image = await store.image(record.id, token)
+        if (!image) return
+        hash = createHash('sha256').update(image).digest('hex')
+        await store.saveRecord?.(record.id, { ...record, imageHash: hash }, token)
+      }
+      if (hash === imageHash) copies.push(record.id)
+    }))
+    cursor = page.cursor || undefined
+  } while (cursor)
+  return copies
 }
 
 export function createPhotodumpHandler({ env = process.env, store = storage,
@@ -151,9 +180,14 @@ export function createPhotodumpHandler({ env = process.env, store = storage,
       const { image, metadata } = parsePhoto(await bodyJSON(req))
       let clean
       try { clean = await sanitize(image) } catch { throw new RequestError(400, 'Invalid JPEG image') }
-      const id = createHash('sha256').update(clean).update(JSON.stringify(metadata)).digest('hex')
-      const record = { id, ...metadata }
+      // One record per photograph. The id is the picture alone, so uploading the same photo again
+      // (say, after fixing its location in Photos) overwrites it: the latest location and date win.
+      const id = createHash('sha256').update(clean).digest('hex')
+      const record = { id, imageHash: id, ...metadata }
+      const copies = await findCopies(store, id, env.BLOB_READ_WRITE_TOKEN)
       await store.save(id, clean, record, env.BLOB_READ_WRITE_TOKEN)
+      // Older copies of this picture, stored under earlier ids, go only after the new one is saved.
+      for (const copy of copies) await store.remove(copy, env.BLOB_READ_WRITE_TOKEN)
       return send(200, publicPhoto(record))
     } catch (error) {
       if (error instanceof RequestError) return send(error.status, { error: error.message })
