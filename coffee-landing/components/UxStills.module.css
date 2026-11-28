@@ -1,0 +1,30 @@
+.section { padding: 20px 22px 120px; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.track { position: relative; }
+.stage { display: flex; flex-direction: column; gap: 20px; padding-top: 72px; }
+.pinned { position: sticky; top: 0; height: 100vh; justify-content: center; padding: 60px 0 24px; }
+.pinned .frame, .pinned .steps { width: min(100%, 96vh); margin-left: auto; margin-right: auto; }
+.frame { margin: 0 auto; position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 32px; overflow: hidden; background: var(--stripe); }
+.still { object-fit: cover; }
+.caption { position: absolute; left: 28px; bottom: 24px; right: 28px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.badge { font-size: 13px; padding: 4px 12px; border-radius: 980px; background: rgba(255, 255, 255, 0.9); font-variant-numeric: tabular-nums; }
+.steps { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 0 16px; width: 100%; }
+.steps li { display: flex; }
+/* One row of five from tablet width up; below that they wrap as before. */
+@media (min-width: 734px) { .steps { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 14px; } .stepTitle { font-size: 16px; } .stepBody { font-size: 13px; } }
+.step { all: unset; min-height: 44px; cursor: pointer; flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 0 0; border-top: 2px solid var(--hairline); color: var(--secondary); transition: color var(--dur-copy) ease, border-color var(--dur-copy) ease; }
+.step:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+.stepOn { border-top-color: var(--ink); color: var(--ink); }
+.who { font-family: var(--inter); font-size: 13px; color: var(--secondary); }
+.stepTitle { font-weight: 500; font-size: 17px; }
+.stepBody { font-size: 14px; text-wrap: pretty; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+.card { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.cardMedia { position: relative; aspect-ratio: 4 / 5; border-radius: 28px; overflow: hidden; background: var(--stripe); padding: 16px; }
+.cover { object-fit: cover; }
+.overlay { position: absolute; left: 16px; right: 16px; bottom: 16px; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.sense { font-size: 12px; color: var(--muted); }
+.act { font-size: 15px; font-weight: 500; color: var(--ink); }
+.cap { display: flex; flex-direction: column; }
+.cap b { font-weight: 500; font-size: 21px; }
+.cap span { color: var(--secondary); text-wrap: pretty; }

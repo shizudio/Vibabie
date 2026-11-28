@@ -1,0 +1,15 @@
+.section { padding: 40px 22px 140px; max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 40px 64px; }
+.head { display: flex; flex-direction: column; gap: 8px; }
+.eyebrow { font-family: var(--inter); font-size: 14px; color: var(--secondary); }
+.h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.3; }
+.body { display: flex; flex-direction: column; gap: 18px; grid-column: span 2; min-width: 0; }
+@media (max-width: 700px) { .body { grid-column: 1 / -1; } } /* one column on phones: a span of 2 would add a phantom column */
+.body p { margin: 0; }
+.body .lead { font-size: 21px; font-weight: 500; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.machine, .human { border-radius: 20px; padding: 24px; }
+.machine { background: var(--ink); color: #fff; }
+.human { background: var(--surface); }
+.machine b, .human b { font-weight: 500; display: block; margin-bottom: 6px; }
+.machine span { color: var(--on-dark-muted); }
+.human span { color: var(--muted); }

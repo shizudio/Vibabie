@@ -1,0 +1,49 @@
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 52px;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid rgba(26, 26, 25, 0.08);
+}
+.inner { max-width: 1080px; margin: 0 auto; height: 52px; padding: 0 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.logo { font-family: var(--inter); font-weight: 600; font-size: 19px; letter-spacing: 0.02em; }
+.right { display: flex; align-items: center; gap: 8px; padding-right: 76px; }
+.menuBtn {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.links { display: none; }
+.links a { min-height: 44px; display: inline-flex; align-items: center; }
+.linksOpen {
+  display: flex; flex-direction: column; position: absolute; top: 52px; left: 0; right: 0; z-index: 2;
+  padding: 4px 22px 72px; background: var(--page);
+  border-bottom: 1px solid rgba(26, 26, 25, 0.08);
+}
+.linksOpen a { min-height: 48px; font-size: 17px; border-top: 1px solid var(--hairline); }
+
+@media (min-width: 921px) {
+  .menuBtn { display: none; }
+  .links, .linksOpen {
+    display: flex; flex-direction: row; position: static; padding: 0; background: none; border: 0;
+    backdrop-filter: none; -webkit-backdrop-filter: none; gap: 22px; font-size: 13px;
+  }
+  .links a, .linksOpen a { min-height: 44px; font-size: 13px; border-top: 0; }
+}
+
+:global(.coffee-site[data-bar='dark']) .nav {
+  background: rgba(14, 14, 13, 0.72);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+:global(.coffee-site[data-bar='dark']) .logo,
+:global(.coffee-site[data-bar='dark']) .links a,
+:global(.coffee-site[data-bar='dark']) .menuBtn { color: #fff; }
+:global(.coffee-site[data-bar='dark']) .links a:hover,
+:global(.coffee-site[data-bar='dark']) .logo:hover { color: #e7e4de; }
+:global(.coffee-site[data-bar='dark']) .linksOpen {
+  background: #0e0e0d;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+:global(.coffee-site[data-bar='dark']) .linksOpen a { border-top-color: rgba(255, 255, 255, 0.12); }
+
+/* shizudio.me: the bar shows only while the landing is under the top of the viewport. */
+.nav { transition: opacity var(--dur-copy) var(--ease-out), transform var(--dur-copy) var(--ease-out); }
+.off { opacity: 0; transform: translateY(-8px); pointer-events: none; }

@@ -1,0 +1,77 @@
+/* The coffee concept site's globals (Shizudio-Coffee src/app/globals.css), scoped to the landing container so
+   they never reach the shizudio page around it. html/body rules moved onto .coffee-site. */
+.coffee-site {
+  --ink: #1a1a19;
+  --page: #f6f5f2;
+  --muted: #5e5c58;
+  --secondary: #8d8b86;
+  --surface: #f4f3f0;
+  --surface-alt: #efede9;
+  --hairline: #e2dfd8;
+  --hairline-2: #d9d6cf;
+  --white: #ffffff;
+  --dark-card: #2a2a28;
+  --amber: #e2a35c;
+  --on-dark-muted: #cfccc6;
+  --brown: #5b4636;
+  --stripe: repeating-linear-gradient(135deg, #f4f3f0 0 12px, #efede9 12px 24px);
+  /* Editorial titles use the serif. Product-landing headlines stay on --sans. */
+  --serif: 'Noto Serif', 'Noto Serif SC', serif;
+  --sans: Inter, 'Noto Sans SC', sans-serif;
+  --inter: Inter, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+/* style.css zeroes margin and padding on every element (`* { margin: 0; padding: 0 }`); the concept was built on
+   browser defaults. Zero specificity, so every class rule in its CSS modules still wins. */
+:where(.coffee-site) :where(*) { margin: revert; padding: revert; }
+.coffee-site :is(h1, h2, h3) { hyphens: none; -webkit-hyphens: none; }
+.coffee-site[data-lang='zh'] :is(h1, h2, h3) { line-height: 1.35; letter-spacing: 0; }
+/* In-page anchors (#brewing, #design…) glide, as on the original site. */
+html:has(body.coffee-project) { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.coffee-project) { scroll-behavior: auto; }
+}
+/* style.css zeroes margin and padding on every element (`* { margin: 0; padding: 0 }`); the landing was built on
+   browser defaults. Zero specificity, so every class rule in the landing's CSS modules still wins. */
+:where(.coffee-site) :where(*) { margin: revert; padding: revert; }
+.coffee-site a { color: var(--ink); text-decoration: none; transition: color 200ms ease; }
+.coffee-site a:hover { color: var(--secondary); }
+.coffee-site *, .coffee-site *::before, .coffee-site *::after { box-sizing: border-box; }
+.coffee-site button { font: inherit; }
+.coffee-site :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+/* Reveal-on-scroll (see RevealRoot). */
+.coffee-site [data-rv='pending'] { opacity: 0; transform: translateY(var(--rise-heading)); }
+.coffee-site [data-rv='pending'][data-reveal-kind='fade'] { transform: none; }
+.coffee-site [data-rv='in'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-heading) var(--ease-out) var(--rv-delay, 0ms), transform var(--dur-heading) var(--ease-out) var(--rv-delay, 0ms);
+}
+.coffee-site [data-rv='in'][data-reveal-kind='fade'] { transition: opacity var(--dur-copy) var(--ease-out) var(--rv-delay, 0ms); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coffee-site *, .coffee-site *::before, .coffee-site *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Bilingual copy: both languages are in the DOM, data-lang on the container picks one. */
+.coffee-site .t { display: contents; }
+.coffee-site[data-lang='en'] .t[lang='zh-CN'],
+.coffee-site:not([data-lang]) .t[lang='zh-CN'] { display: none; }
+.coffee-site[data-lang='zh'] .t[lang='en'] { display: none; }

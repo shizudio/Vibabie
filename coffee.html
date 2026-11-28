@@ -7,7 +7,8 @@
   <meta name="description" content="A Coffee Machine, a coffee machine concept that adapts brewing to humidity and the state of the beans while keeping you involved. Product and interaction design by Shina Foo.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=EB+Garamond:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=EB+Garamond:wght@300;400;500&family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif:wght@600&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet">
+  <link rel="preload" href="/work/coffee/assets/stills/hero-poster.jpg" as="image" fetchpriority="high">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="vinyl.css">
   <link rel="stylesheet" href="project.css">
@@ -40,27 +41,22 @@
         This is one of my industrial design coursework projects, and I still find it pretty interesting.
       </p>
       <div class="project-actions">
-        <a class="project-visit" href="https://shizudiocoffee.vercel.app" target="_blank" rel="noopener">See the full concept</a>
+        <a class="project-visit" href="#top">See the full concept</a>
         <a class="project-cta" href="contact.html">Get in touch</a>
       </div>
     </aside>
 
     <!-- ── RIGHT: the work ── -->
     <div class="project-stack">
-      <figure data-coffee-frame-origin><img src="/work/coffee/collage.webp" alt="Sixteen stills from A Coffee Machine: the machine front and three-quarter, grinding and pouring, the interaction bar in rainy, winter and early morning light, the copper handle, and pour-over and French press at the table" loading="eager" decoding="async"></figure>
+      <figure data-coffee-frame-origin><img src="/work/coffee/collage.webp" width="1600" height="1200" alt="Sixteen stills from A Coffee Machine: the machine front and three-quarter, grinding and pouring, the interaction bar in rainy, winter and early morning light, the copper handle, and pour-over and French press at the table" loading="eager" decoding="async"></figure>
 
     </div>
     </div>
 
-    <!-- One live frame, kept in place as its viewport grows with native scroll. -->
-    <section class="coffee-stage" id="coffee-stage" aria-label="A Coffee Machine live concept">
-      <div class="coffee-stage-viewport">
-        <div class="coffee-frame">
-          <iframe src="https://shizudiocoffee.vercel.app/" title="A Coffee Machine concept site" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe>
-        </div>
-        <a class="coffee-return" href="#coffee-intro">Back to project</a>
-      </div>
-    </section>
+    <!-- The concept landing, rendered in place (coffee-landing/, from github.com/shizudio/Shizudio-Coffee).
+         One document and one scroll: no iframe to hand the gesture to. data-i18n-skip keeps the site's
+         dictionary translator out; the landing carries its own English and Chinese copy. -->
+    <div id="coffee-landing" class="coffee-site" data-lang="en" data-i18n-skip aria-label="A Coffee Machine concept"></div>
 
     <div class="project-foot coffee-project-foot">
       <a class="project-back" href="work.html">Design</a>
@@ -71,6 +67,6 @@
   <script type="module" src="script.js"></script>
   <script type="module" src="vinyl-widget.js"></script>
   <script type="module" src="i18n.js"></script>
-  <script type="module" src="coffee.js"></script>
+  <script type="module" src="/coffee-landing/main.tsx"></script>
 </body>
 </html>

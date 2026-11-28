@@ -1,0 +1,47 @@
+.section { position: relative; }
+.stage { display: flex; flex-direction: column; justify-content: center; padding: 120px 22px 100px; max-width: 1160px; margin: 0 auto; gap: 40px; }
+.pinned { position: sticky; top: 0; height: 100vh; padding: 84px 22px 36px; gap: 32px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; align-items: center; }
+.cards { display: flex; flex-direction: column; gap: 8px; }
+.card { position: relative; background: var(--surface); border-radius: 16px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; transition: background var(--dur-data) var(--ease-out); }
+.card::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 2px; border-radius: 2px; background: var(--amber); opacity: 0; transition: opacity var(--dur-data) var(--ease-out); }
+.cardOn::before { opacity: 1; }
+.cardAux .label, .cardAux .value { opacity: 0.6; }
+.cardPulse { animation: cardPulse calc(var(--sense-input) + 200ms) var(--ease-out) both; }
+.label { font-size: 14px; color: var(--muted); }
+.value { font-size: 16px; font-weight: 500; text-align: right; }
+
+/* connector: input → hub → output. The amber signal travels along it (WAAPI, see Sensing.tsx). */
+.lane { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 84px; }
+.line { height: 2px; flex: 1; max-width: 140px; background: var(--hairline); border-radius: 2px; }
+.hub { width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--ink); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; text-align: center; line-height: 1.4; }
+.signal { position: absolute; top: 50%; left: 0; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px rgba(226, 163, 92, 0.25); opacity: 0; pointer-events: none; }
+
+.params { margin: 0; display: flex; flex-direction: column; background: var(--ink); color: #fff; border-radius: 24px; padding: 8px 24px; }
+.param { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); gap: 16px; }
+.pLabel { font-size: 15px; color: var(--on-dark-muted); }
+.pValue { margin: 0; font-family: var(--inter); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pFlash { animation: valueFlash calc(var(--sense-output-at) + var(--sense-output) + 240ms) var(--ease-out) both; }
+.example { font-size: 12px; color: var(--secondary); padding: 10px 0 6px; }
+
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.stepLabel { font-size: 14px; color: var(--muted); }
+.pills { display: flex; gap: 6px; }
+.pill { min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 980px; border: 1px solid var(--hairline-2); background: #fff; color: var(--muted); font-size: 14px; cursor: pointer; transition: background var(--dur-control) ease, color var(--dur-control) ease, border-color var(--dur-control) ease, transform var(--dur-control) ease; }
+.pill:hover { border-color: var(--ink); color: var(--ink); }
+.pill:active { transform: scale(0.96); }
+.pillOn { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pillOn:hover { color: #fff; }
+
+/* the changed input flashes amber briefly, then rests */
+@keyframes cardPulse {
+  0% { background: var(--surface); }
+  35% { background: #f6e6d2; }
+  100% { background: var(--surface); }
+}
+/* the updated output is emphasised only once its number starts moving */
+@keyframes valueFlash {
+  0%, 62% { color: #fff; }
+  72% { color: var(--amber); }
+  100% { color: #fff; }
+}

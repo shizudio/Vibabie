@@ -1,0 +1,13 @@
+.frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--stripe); }
+.shell { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.close { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer; background: rgba(255, 255, 255, 0.18); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity var(--dur-copy) var(--ease-out), background var(--dur-control) ease, transform var(--dur-control) ease; }
+.closeOn { opacity: 1; pointer-events: auto; }
+.close:hover { background: rgba(255, 255, 255, 0.3); }
+.close:active { transform: scale(0.94); }
+.close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.expand { position: absolute; top: 14px; right: 14px; z-index: 2; min-height: 44px; padding: 0 16px 0 14px; border: none; border-radius: 980px; cursor: pointer; background: rgba(255, 255, 255, 0.9); color: var(--ink); font-size: 14px; display: inline-flex; align-items: center; gap: 8px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: background var(--dur-control) ease, transform var(--dur-control) ease; }
+.expandBottom { top: auto; bottom: 16px; }
+.expand[hidden] { display: none; }
+.expand:hover { background: #fff; }
+.expand:active { transform: scale(0.97); }

@@ -1,0 +1,13 @@
+.toggle { position: fixed; top: 4px; right: max(14px, calc((100vw - 1080px) / 2 + 14px)); z-index: 60; min-width: 52px; min-height: 44px; padding: 0 14px; border: 1px solid rgba(26, 26, 25, 0.16); border-radius: 980px; background: rgba(255, 255, 255, 0.8); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); color: var(--ink); font-family: var(--inter); font-size: 13px; font-weight: 500; cursor: pointer; transition: background var(--dur-control) ease, border-color var(--dur-control) ease, transform var(--dur-control) ease; }
+.toggle:hover { background: #fff; border-color: var(--ink); }
+.toggle:active { transform: scale(0.96); }
+:global(.coffee-site[data-bar='dark']) .toggle {
+  background: rgba(14, 14, 13, 0.72);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+:global(.coffee-site[data-bar='dark']) .toggle:hover { background: rgba(28, 28, 26, 0.9); border-color: #fff; color: #fff; }
+
+/* shizudio.me: shown with the landing's bar only. */
+.toggle { transition: opacity var(--dur-copy) var(--ease-out), background var(--dur-control) ease, border-color var(--dur-control) ease, transform var(--dur-control) ease; }
+.off { opacity: 0; pointer-events: none; }

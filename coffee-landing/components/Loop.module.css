@@ -1,0 +1,10 @@
+.section { padding: 140px 22px 60px; background: var(--ink); color: #fff; }
+.inner { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 64px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; position: relative; }
+.steps li { border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 6px; min-height: 170px; }
+.machine { background: var(--dark-card); color: #fff; }
+.human { background: #fff; color: var(--ink); }
+.who { font-family: var(--inter); font-size: 13px; opacity: 0.7; }
+.steps b { font-weight: 500; font-size: 22px; }
+.body { font-size: 14px; line-height: 1.6; opacity: 0.8; }
+.note { margin: 0; font-size: 14px; color: var(--secondary); }

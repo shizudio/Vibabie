@@ -1,0 +1,57 @@
+.section { background: var(--ink); color: #fff; }
+.stage { padding: 120px 22px 100px; }
+.pinned { position: sticky; top: 0; height: 100vh; padding: 84px 22px 32px; display: flex; flex-direction: column; justify-content: center; }
+.inner { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 32px; }
+.pinned .inner { width: 100%; min-width: 0; gap: clamp(12px, 2.6svh, 32px); }
+.pinned .h2 { font-size: clamp(26px, min(3.4vw, 6svh), 44px); }
+.pinned .strip { min-height: clamp(96px, 16svh, 132px); }
+.head { text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.eyebrow { font-size: 14px; color: var(--secondary); }
+.h2 { margin: 0; font-family: var(--sans); font-weight: 600; font-size: clamp(32px, 4.4vw, 56px); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; hyphens: none; }
+.chips { display: flex; flex-wrap: nowrap; gap: 8px; justify-content: center; max-width: 100%; }
+.chip { min-height: 44px; padding: 0 18px; font-size: 14px; line-height: 1.15; white-space: nowrap; border-radius: 980px; border: 1px solid #3a3a38; background: transparent; color: var(--on-dark-muted); cursor: pointer; transition: background var(--dur-control) ease, color var(--dur-control) ease, border-color var(--dur-control) ease, transform var(--dur-control) ease; }
+@media (max-width: 733px) {
+  .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .chip { padding: 8px 4px; white-space: normal; font-size: 12px; text-wrap: balance; }
+  .pinned { padding: 60px 16px 14px; }
+  .pinned .inner { gap: 12px; }
+  .pinned .h2 { font-size: clamp(26px, 7.5vw, 36px); }
+  .pinned .strip { width: 100%; max-width: 100%; min-height: 0; padding: 16px; border-radius: 24px; }
+  .pinned .row { gap: 12px; flex-wrap: wrap; min-width: 0; }
+  .pinned .btns { flex-wrap: wrap; }
+  .pinned .big { font-size: 16px; white-space: normal; }
+  .pinned .sec { font-size: 22px; }
+  .pinned .btn, .pinned .btnOn { padding: 6px 12px; font-size: 14px; }
+  .pinned .principles { gap: 8px 16px; font-size: 13px; }
+  .pinned .principles li { padding-top: 8px; }
+  .example { margin-top: 0; }
+}
+.chip:hover { border-color: #8d8b86; color: #fff; }
+.chip:active { transform: scale(0.97); }
+.chip:focus-visible { outline-color: #fff; }
+.chipOn { background: #fff; border-color: #fff; color: var(--ink); }
+.chipOn:hover { color: var(--ink); }
+.strip { width: 100%; max-width: 880px; min-height: 132px; border-radius: 66px; background: #0e0e0d; border: 1px solid #2e2e2c; padding: 24px 40px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.glow { position: absolute; left: 50%; bottom: -60%; width: 60%; height: 100%; transform: translateX(-50%); pointer-events: none; transition: background var(--dur-copy) var(--ease-out); }
+.row { display: flex; align-items: center; gap: 28px; width: 100%; position: relative; animation: fadeUp var(--dur-heading) var(--ease-out) both; }
+.between { gap: 20px; justify-content: space-between; flex-wrap: wrap; }
+.voice { gap: 24px; flex-wrap: wrap; }
+.big { font-size: 19px; white-space: nowrap; }
+.between .big, .voice .big { white-space: normal; }
+.bar { flex: 1; height: 3px; background: #2e2e2c; border-radius: 3px; overflow: hidden; }
+.barFill { height: 100%; width: 100%; background: var(--amber); }
+.sec { font-family: var(--inter); font-size: 28px; font-variant-numeric: tabular-nums; }
+.btns { display: flex; gap: 10px; }
+.wrap { flex-wrap: wrap; }
+.btn, .btnOn { padding: 8px 20px; border-radius: 980px; font-size: 17px; }
+.btn { border: 1px solid #3a3a38; }
+.btnOn { background: #fff; color: var(--ink); }
+.mic { width: 44px; height: 44px; border-radius: 50%; background: var(--amber); flex: none; }
+.wave { display: flex; align-items: center; gap: 4px; height: 40px; }
+.wave span { width: 4px; border-radius: 4px; background: #bdbab3; }
+.suggest { display: flex; flex-direction: column; line-height: 1.5; }
+.why { font-size: 13px; color: var(--secondary); }
+.example { font-size: 12px; color: var(--secondary); margin-top: -12px; }
+.principles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 32px; max-width: 880px; width: 100%; font-size: 15px; color: var(--on-dark-muted); }
+.principles li { border-top: 1px solid #2e2e2c; padding-top: 12px; }
+@media (max-width: 733px) { .strip { border-radius: 36px; padding: 24px; } }

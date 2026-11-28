@@ -1,0 +1,2 @@
+.fade { transition: opacity 600ms var(--ease); }
+.fade[data-pending] { opacity: 0; }

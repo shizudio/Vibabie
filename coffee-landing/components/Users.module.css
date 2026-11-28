@@ -1,0 +1,12 @@
+.section { padding: 140px 22px; max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+.traits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.traits li { border-top: 2px solid var(--ink); padding-top: 14px; font-size: 15px; line-height: 1.65; text-wrap: pretty; }
+.scenes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; }
+.scene { background: var(--surface); border-radius: 28px; padding: 12px 12px 32px; display: flex; flex-direction: column; gap: 12px; }
+.media { position: relative; aspect-ratio: 4 / 3; border-radius: 20px; overflow: hidden; margin-bottom: 12px; background: repeating-linear-gradient(135deg, #eceae5 0 12px, #e6e3de 12px 24px); }
+.cover { object-fit: cover; }
+.meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 20px; }
+.n { font-family: var(--inter); font-size: 13px; color: var(--secondary); }
+.mode { font-size: 13px; padding: 2px 12px; border-radius: 980px; border: 1px solid var(--ink); }
+.scene h3 { margin: 0; padding: 0 20px; font-family: var(--serif); font-weight: 600; font-size: 26px; line-height: 1.35; }
+.scene p { margin: 0; padding: 0 20px; color: var(--muted); font-size: 16px; text-wrap: pretty; }
