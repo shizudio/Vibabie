@@ -581,6 +581,35 @@ attachPhotoGestures(dialog, document, gestures, {
   },
   apply: applyGestureResult,
 })
+// Desktop: a two-finger trackpad swipe, or a mouse wheel, slides the strip under the gesture and
+// steps once it passes WHEEL_STEP. A trackpad keeps sending momentum after the fingers lift, so the
+// rest of that gesture is swallowed until the wheel has been quiet for WHEEL_QUIET: one swipe, one photo.
+// Cancelling the event also stops the browser's swipe-to-go-back while the lightbox is open.
+const WHEEL_STEP = 70
+const WHEEL_QUIET = 180
+const wheel = { dx: 0, spent: false, timer: 0 }
+dialog.addEventListener('wheel', event => {
+  if (!dialog.open || state.dialogMode !== 'photo' || event.ctrlKey) return
+  event.preventDefault()
+  if (zoom.scale !== 1 || state.dialogPhotos.length < 2) return
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerWidth : 1
+  const delta = (Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY) * unit
+  clearTimeout(wheel.timer)
+  wheel.timer = setTimeout(() => {
+    if (!wheel.spent && wheel.dx && !sliding) centerTrack(0)
+    wheel.dx = 0
+    wheel.spent = false
+  }, WHEEL_QUIET)
+  if (wheel.spent || sliding) return
+  wheel.dx += delta
+  if (Math.abs(wheel.dx) >= WHEEL_STEP) {
+    wheel.spent = true
+    stepPhoto(wheel.dx > 0 ? 1 : -1)
+    return
+  }
+  centerTrack(-wheel.dx, false)
+}, { passive: false })
+
 // Visual follow for the swipe. photodump-gesture.js still decides on release whether to step;
 // this only slides the strip under one finger at 1x, and closes on a long downward swipe.
 let drag = null
