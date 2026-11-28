@@ -94,8 +94,11 @@ html:has(.photodump-body), .photodump-body { height: 100%; overflow: hidden; ove
    Clip only sideways so a pinched photograph can still grow vertically. */
 .pd-dialog-image-wrap { width: 100vw; margin-inline: calc(50% - 50vw); min-height: 120px; overflow-x: clip; overflow-y: visible; pointer-events: none; }
 .pd-track { display: flex; align-items: center; gap: 20px; width: max-content; }
-.pd-dialog-image-wrap img.pd-slide-peek { flex: none; opacity: .38; transform: scale(.94); cursor: pointer; transition: opacity 200ms ease; }
-.pd-dialog-image-wrap img.pd-slide-peek:hover { opacity: .6; }
+/* The entrance animation ends at opacity 1 and holds it (fill: both), which would override the dim.
+   Neighbours skip it; the dialog's own fade still brings them in. */
+.pd-dialog-image-wrap img.pd-slide-peek { flex: none; opacity: .32; transform: scale(.92); cursor: pointer; transition: opacity 200ms ease; animation: none; }
+.pd-dialog-image-wrap img.pd-slide-far { opacity: .14; transform: scale(.86); }
+.pd-dialog-image-wrap img.pd-slide-peek:hover { opacity: .55; }
 .pd-track:has(.is-zoomed) .pd-slide-peek { opacity: 0; pointer-events: none; }
 .pd-dialog-zoom { flex: none; width: max-content; touch-action: none; pointer-events: auto; }
 .pd-dialog-zoom.is-zoomed { position: relative; z-index: 1; }
@@ -133,6 +136,7 @@ html:has(.pd-dialog[open]),
   .pd-dialog-top { top: 12px; left: 12px; right: 12px; gap: 8px; }
   .pd-dialog-top > div:first-child { gap: 8px; flex-direction: column; align-items: flex-start; }
   .pd-track { gap: 10px; }
+  .pd-dialog-image-wrap img.pd-slide-far { display: none; }
   .pd-dialog-image-wrap img { max-width: 74vw; max-height: calc(100dvh - 240px); }
   .pd-dialog-zoom:has(img.is-pending) {
     width: 74vw;

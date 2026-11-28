@@ -452,10 +452,12 @@ function renderDialog() {
   image.alt = `Photograph taken ${dateLong.format(new Date(photo.capturedAt))}`
   // Neighbours peek in at the edges to invite a swipe; the loop never ends.
   const count = state.dialogPhotos.length
-  for (const [id, step] of [['pd-slide-prev', -1], ['pd-slide-next', 1]]) {
+  // Two on each side on wide screens (CSS hides the outer pair on phones) so the strip runs off the
+  // edges and reads as "more this way". The outer pair waits for five photos so nothing repeats.
+  for (const [id, step] of SLIDES) {
     const slide = $(id)
-    slide.hidden = count < 2
-    if (count > 1) slide.src = state.dialogPhotos[(state.dialogIndex + step + count) % count].imageUrl
+    slide.hidden = count < (Math.abs(step) === 2 ? 5 : 2)
+    if (!slide.hidden) slide.src = state.dialogPhotos[(state.dialogIndex + step + count) % count].imageUrl
   }
   centerTrack(0, false)
   $('pd-dialog-caption').textContent = dateLong.format(new Date(photo.capturedAt))
@@ -463,6 +465,7 @@ function renderDialog() {
 }
 // Carousel: the track is translated so the current print sits centred; a drag adds a live offset.
 const track = $('pd-track')
+const SLIDES = [['pd-slide-prev2', -2], ['pd-slide-prev', -1], ['pd-slide-next', 1], ['pd-slide-next2', 2]]
 let sliding = false
 function centerOffset(slide) {
   return track.parentElement.clientWidth / 2 - (slide.offsetLeft + slide.offsetWidth / 2)
@@ -480,7 +483,7 @@ function stepPhoto(direction) {
   }
   if (reducedMotion.matches) return advance()
   sliding = true
-  const target = $(direction > 0 ? 'pd-slide-next' : 'pd-slide-prev')
+  const target = $(SLIDES.find(([, step]) => step === direction)[0])
   track.style.transition = 'transform 300ms cubic-bezier(.2,.7,.2,1)'
   track.style.transform = `translate3d(${centerOffset(target)}px,0,0)`
   const done = event => {
@@ -493,15 +496,14 @@ function stepPhoto(direction) {
   const fallback = setTimeout(done, 400)
   track.addEventListener('transitionend', done)
 }
-for (const id of ['pd-dialog-image', 'pd-slide-prev', 'pd-slide-next']) $(id).addEventListener('load', () => { if (!sliding && !drag) centerTrack(0, false) })
-$('pd-slide-prev').addEventListener('click', () => stepPhoto(-1))
-$('pd-slide-next').addEventListener('click', () => stepPhoto(1))
+for (const id of ['pd-dialog-image', ...SLIDES.map(([slide]) => slide)]) $(id).addEventListener('load', () => { if (!sliding && !drag) centerTrack(0, false) })
+for (const [id, step] of SLIDES) $(id).addEventListener('click', () => stepPhoto(step))
 addEventListener('resize', () => { if (dialog.open && state.dialogMode === 'photo') centerTrack(0, false) })
 dialog.addEventListener('close', () => {
   resetZoom('')
   lockMap(false)
   lockPage(false)
-  for (const id of ['pd-dialog-image', 'pd-slide-prev', 'pd-slide-next']) $(id).removeAttribute('src')
+  for (const id of ['pd-dialog-image', ...SLIDES.map(([slide]) => slide)]) $(id).removeAttribute('src')
   $('pd-dialog-image').style.animation = ''
   $('pd-dialog-image').style.transform = ''
   $('pd-dialog-image').style.webkitTransform = ''
