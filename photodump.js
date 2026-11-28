@@ -68,21 +68,32 @@ function pin(photo, count = 1) {
 const newestFirst = (a, b) => b.capturedAt.localeCompare(a.capturedAt)
 const live = new Map()
 let index = null
+// photo id → every photo in the same city, newest first. The lightbox loops through this set.
+const cities = new Map()
 function clearMarkers() {
   for (const marker of live.values()) marker.remove()
   live.clear()
 }
 function buildIndex() {
   const located = state.photos.filter(photo => 'latitude' in photo)
+  const features = located.map(photo => ({ type: 'Feature', properties: { photo }, geometry: { type: 'Point', coordinates: [photo.longitude, photo.latitude] } }))
   index = new Supercluster({ radius: desktopPins.matches ? 90 : 60, maxZoom: 16, minPoints: 2 })
-  index.load(located.map(photo => ({ type: 'Feature', properties: { photo }, geometry: { type: 'Point', coordinates: [photo.longitude, photo.latitude] } })))
+  index.load(features)
+  // A city is whatever clusters together at zoom 6 within 40px: roughly a 50km metro area.
+  const cityIndex = new Supercluster({ radius: 40, maxZoom: 6, minPoints: 2 })
+  cityIndex.load(features)
+  cities.clear()
+  for (const item of cityIndex.getClusters([-180, -85, 180, 85], 6)) {
+    const photos = (item.properties.cluster ? cityIndex.getLeaves(item.properties.cluster_id, Infinity).map(leaf => leaf.properties.photo) : [item.properties.photo]).sort(newestFirst)
+    for (const photo of photos) cities.set(photo.id, photos)
+  }
 }
 function createMarker(item) {
   const { cluster, cluster_id: clusterId, photo: single } = item.properties
   const photos = cluster ? index.getLeaves(clusterId, Infinity).map(leaf => leaf.properties.photo).sort(newestFirst) : [single]
   const element = pin(photos[0], photos.length)
   element.setAttribute('aria-label', photos.length > 1 ? `Explore ${photos.length} photographs from this area` : `Explore photograph from ${dateLong.format(new Date(photos[0].capturedAt))}`)
-  element.addEventListener('click', event => { event.stopPropagation(); openPhoto(photos[0], photos, element) })
+  element.addEventListener('click', event => { event.stopPropagation(); openPhoto(photos[0], cities.get(photos[0].id) || photos, element) })
   return new maplibregl.Marker({ element, anchor: 'bottom', offset: [0, -12] }).setLngLat(item.geometry.coordinates).addTo(map)
 }
 function syncMarkers() {
@@ -292,24 +303,58 @@ function renderDialog() {
     }))
     return
   }
-  const photo = state.dialogPhotos[state.dialogIndex]
+  const count = state.dialogPhotos.length
+  const at = step => state.dialogPhotos[(state.dialogIndex + step + count) % count]
+  const photo = at(0)
   $('pd-dialog-image').hidden = false
   $('pd-image-error').hidden = true
   $('pd-dialog-image').src = photo.imageUrl
   $('pd-dialog-image').alt = `Photograph taken ${dateLong.format(new Date(photo.capturedAt))}`
+  // Neighbours peek in at the edges to invite a swipe; the loop never ends.
+  for (const [id, step] of [['pd-slide-prev', -1], ['pd-slide-next', 1]]) {
+    const slide = $(id)
+    slide.hidden = count < 2
+    if (count > 1) slide.src = at(step).imageUrl
+  }
   $('pd-dialog-caption').textContent = dateLong.format(new Date(photo.capturedAt))
-  $('pd-dialog-count').textContent = `${state.dialogIndex + 1} / ${state.dialogPhotos.length}`
-  // Warm the neighbours so an endless swipe never waits on a blank frame.
-  for (const step of [-1, 1]) new Image().src = state.dialogPhotos[(state.dialogIndex + step + state.dialogPhotos.length) % state.dialogPhotos.length].imageUrl
+  $('pd-dialog-count').textContent = `${state.dialogIndex + 1} / ${count}`
+  centerTrack(0, false)
+}
+
+// Carousel: the track is translated so the current slide sits centred; drag adds a live offset.
+const track = $('pd-track')
+let sliding = false
+function centerOffset(slide) {
+  const wrap = track.parentElement
+  return wrap.clientWidth / 2 - (slide.offsetLeft + slide.offsetWidth / 2)
+}
+function centerTrack(drag = 0, animate = true) {
+  track.style.transition = animate ? 'transform 300ms cubic-bezier(.2,.7,.2,1)' : 'none'
+  track.style.transform = `translate3d(${centerOffset($('pd-dialog-image')) + drag}px,0,0)`
 }
 function stepPhoto(direction) {
   const count = state.dialogPhotos.length
-  if (state.dialogMode !== 'photo' || count < 2) return
-  state.dialogIndex = (state.dialogIndex + direction + count) % count
-  renderDialog()
+  if (state.dialogMode !== 'photo' || count < 2 || sliding) return
+  sliding = true
+  const target = $(direction > 0 ? 'pd-slide-next' : 'pd-slide-prev')
+  track.style.transition = 'transform 300ms cubic-bezier(.2,.7,.2,1)'
+  track.style.transform = `translate3d(${centerOffset(target)}px,0,0)`
+  const done = () => {
+    clearTimeout(fallback)
+    track.removeEventListener('transitionend', done)
+    state.dialogIndex = (state.dialogIndex + direction + count) % count
+    renderDialog()
+    sliding = false
+  }
+  const fallback = setTimeout(done, 400)
+  track.addEventListener('transitionend', done)
 }
+for (const id of ['pd-dialog-image', 'pd-slide-prev', 'pd-slide-next']) $(id).addEventListener('load', () => { if (!sliding && !swipe?.dragging) centerTrack(0, false) })
+$('pd-slide-prev').addEventListener('click', () => stepPhoto(-1))
+$('pd-slide-next').addEventListener('click', () => stepPhoto(1))
+addEventListener('resize', () => { if (dialog.open && state.dialogMode === 'photo') centerTrack(0, false) })
 dialog.addEventListener('close', () => {
-  $('pd-dialog-image').removeAttribute('src')
+  for (const id of ['pd-dialog-image', 'pd-slide-prev', 'pd-slide-next']) $(id).removeAttribute('src')
   $('pd-dialog-grid-view').replaceChildren()
   state.dialogTrigger?.isConnected && state.dialogTrigger.focus({ preventScroll: true })
 })
@@ -327,20 +372,31 @@ dialog.addEventListener('keydown', event => {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
   }
 })
-// Swipe: left/right steps photos, down closes. Ignored for multi-touch (pinch).
+// Swipe: the track follows the finger horizontally; release past 50px (or a flick) steps. Down closes.
 let swipe = null
 dialog.addEventListener('touchstart', event => {
-  swipe = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY, top: dialog.scrollTop } : null
+  swipe = event.touches.length === 1 && !sliding ? { x: event.touches[0].clientX, y: event.touches[0].clientY, t: performance.now(), top: dialog.scrollTop, dragging: false } : null
 }, { passive: true })
+dialog.addEventListener('touchmove', event => {
+  if (!swipe || event.touches.length !== 1) { swipe = null; return }
+  const dx = event.touches[0].clientX - swipe.x, dy = event.touches[0].clientY - swipe.y
+  if (!swipe.dragging && state.dialogMode === 'photo' && state.dialogPhotos.length > 1 && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) swipe.dragging = true
+  if (swipe.dragging) { event.preventDefault(); centerTrack(dx, false) }
+}, { passive: false })
 dialog.addEventListener('touchend', event => {
   if (!swipe) return
   const touch = event.changedTouches[0]
   const dx = touch.clientX - swipe.x, dy = touch.clientY - swipe.y
+  const flick = Math.abs(dx) / Math.max(1, performance.now() - swipe.t) > .5
+  const { dragging } = swipe
   const startedAtTop = swipe.top === 0 && dialog.scrollTop === 0
   swipe = null
-  if (state.dialogMode === 'photo' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepPhoto(dx < 0 ? 1 : -1)
-  else if (startedAtTop && dy > 90 && dy > Math.abs(dx) * 1.5) dialog.close()
+  if (dragging) {
+    if (Math.abs(dx) > 50 || (flick && Math.abs(dx) > 16)) stepPhoto(dx < 0 ? 1 : -1)
+    else centerTrack(0)
+  } else if (startedAtTop && dy > 90 && dy > Math.abs(dx) * 1.5) dialog.close()
 }, { passive: true })
+dialog.addEventListener('touchcancel', () => { if (swipe?.dragging) centerTrack(0); swipe = null })
 $('pd-dialog-image').addEventListener('error', () => { $('pd-dialog-image').hidden = true; $('pd-image-error').hidden = false })
 $('pd-map-button').addEventListener('click', () => setView('map'))
 $('pd-stack-button').addEventListener('click', () => setView('stack'))
