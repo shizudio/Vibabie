@@ -31,8 +31,8 @@ const coarsePointer = matchMedia('(pointer: coarse)').matches
 const desktopPins = matchMedia('(min-width: 1024px)')
 const map = L.map('pd-map', {
   center: [22, 15], zoom: 2, minZoom: 2, maxZoom: 18,
-  zoomControl: false, scrollWheelZoom: false, touchZoom: false, boxZoom: false,
-  doubleClickZoom: false, keyboard: false, dragging: !coarsePointer, tapHold: false,
+  zoomControl: false, scrollWheelZoom: false, touchZoom: true, boxZoom: false,
+  doubleClickZoom: true, keyboard: false, dragging: true, tapHold: false, bounceAtZoomLimits: false,
   zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false,
   attributionControl: true,
 })
@@ -51,7 +51,7 @@ function pin(photo, count = 1) {
   const frame = document.createElement('span')
   frame.className = `pd-pin${count > 1 ? ' pd-pin-stack' : ''}`
   const image = document.createElement('img')
-  image.src = photo.imageUrl
+  image.src = photo.thumbUrl
   image.alt = ''
   image.width = imageSize
   image.height = imageSize
@@ -132,7 +132,7 @@ function photoButton(photo, collection) {
   const date = dateLong.format(new Date(photo.capturedAt))
   button.setAttribute('aria-label', `Open photograph taken ${date}${'latitude' in photo ? '' : ', no recorded location'}`)
   const image = document.createElement('img')
-  image.src = photo.imageUrl
+  image.src = photo.thumbUrl
   image.alt = `Photograph taken ${date}`
   image.loading = 'lazy'
   image.decoding = 'async'
@@ -178,7 +178,7 @@ function renderStacks() {
       print.style.setProperty('--y', `${offsets[index][1]}px`)
       print.style.setProperty('--order', index)
       const image = document.createElement('img')
-      image.src = photo.imageUrl
+      image.src = photo.thumbUrl
       image.alt = ''
       image.loading = 'lazy'
       print.append(image)
@@ -346,6 +346,20 @@ dialog.addEventListener('keydown', event => {
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
   }
 })
+// Swipe: left/right steps photos, down closes. Ignored for multi-touch (pinch).
+let swipe = null
+const photoView = $('pd-dialog-photo-view')
+photoView.addEventListener('touchstart', event => {
+  swipe = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null
+}, { passive: true })
+photoView.addEventListener('touchend', event => {
+  if (!swipe || state.dialogMode !== 'photo') return
+  const touch = event.changedTouches[0]
+  const dx = touch.clientX - swipe.x, dy = touch.clientY - swipe.y
+  swipe = null
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) stepPhoto(dx < 0 ? 1 : -1)
+  else if (dy > 90 && dy > Math.abs(dx) * 1.5) dialog.close()
+}, { passive: true })
 $('pd-dialog-image').addEventListener('error', () => { $('pd-dialog-image').hidden = true; $('pd-image-error').hidden = false })
 $('pd-dialog-close').addEventListener('click', () => dialog.close())
 $('pd-dialog-grid').addEventListener('click', showCollectionGrid)
