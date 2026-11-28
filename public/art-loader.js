@@ -40,7 +40,7 @@
 
   var SEEN_KEY   = 'shiz-seen-intro'
   var MANIFEST   = '/art-manifest-v2.json'
-  var HOLD_MS    = 3000     // how long the PAINTING is on screen, counted from when it appears
+  var HOLD_MS    = 2500     // how long the PAINTING is on screen, counted from when it appears
   var LOAD_MS    = 5000     // give up waiting for the painting after this
   var FAILSAFE   = 10000    // absolute ceiling (load wait + hold + fade, with room)
   var DESKTOP_MIN= 768      // below this the art is shown whole
@@ -101,6 +101,11 @@
     clearTimeout(failsafeTimer)
     remember()
     document.documentElement.classList.remove('intro-pending')
+    // Tell the page the painting is leaving, so its entry motion can start now
+    // (it crossfades with the overlay's 0.6s fade-out) instead of playing
+    // unseen underneath it. See playEntry() in index.js.
+    window.__introDone = true
+    try { document.dispatchEvent(new Event('intro:done')) } catch (e) { /* old browser */ }
     if (!el) { if (style.parentNode) style.parentNode.removeChild(style); return }
     el.classList.add('is-out')
     var kill = function () {

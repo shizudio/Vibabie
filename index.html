@@ -37,14 +37,18 @@
     // a script error can never leave the page blank.
     if (!window.__ROOM_EMBEDDED__ && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('entry-pending')
-      setTimeout(function () {
+      var failsafe = function () {
+        // Opening painting still up (art-loader.js has its own 10s ceiling):
+        // keep waiting so the motion plays after it, not under it.
+        if (document.documentElement.classList.contains('intro-pending')) return setTimeout(failsafe, 250)
         ;['site-header', 'site-footer'].forEach(function (id) {
           var el = document.getElementById(id)
           if (el) el.classList.add('fade-up')
         })
         document.documentElement.classList.remove('entry-pending')
         document.documentElement.classList.add('entered')
-      }, 1000)
+      }
+      setTimeout(failsafe, 1000)
     }
   </script>
   <div class="loader" id="loader">

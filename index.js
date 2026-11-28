@@ -62,7 +62,13 @@ function playEntry() {
   // the heading shifting, so wait for all three and re-fit once before reveal.
   // Deferred a microtask: window.__nowReady is assigned further down the module.
   const img = document.getElementById('room-img')
-  Promise.resolve().then(() => {
+  // First visit of the day: art-loader.js is holding the opening painting over
+  // the page. Wait for it to leave so the motion is seen, not played unseen.
+  const introHeld = root.classList.contains('intro-pending') && !window.__introDone
+  const afterIntro = introHeld
+    ? new Promise(r => document.addEventListener('intro:done', r, { once: true }))
+    : Promise.resolve()
+  afterIntro.then(() => {
     const settled = Promise.all([
       img && img.decode ? img.decode() : null,
       document.fonts && document.fonts.ready,
