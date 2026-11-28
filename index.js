@@ -37,8 +37,8 @@ function markRoomReady() {
 // ── ENTRY MOTION ─────────────────────────
 // Staggered fade (room → statement → header → footer, ~1.2s total) timed in
 // index.css. Waits for the painting to decode so it fades in whole instead of
-// painting in strips; capped at 450ms so a slow network never delays the page.
-// index.html's inline failsafe plays the same reveal at 1.2s if this never runs.
+// painting in strips; capped at 700ms so a slow network never delays the page.
+// index.html's inline failsafe plays the same reveal at 1s if this never runs.
 function playEntry() {
   const root = document.documentElement
   const header = document.getElementById('site-header')
@@ -56,9 +56,23 @@ function playEntry() {
     if (footer) footer.classList.add('fade-up')
     return
   }
+  // The desktop layout is sized in three passes — image load, web fonts (they
+  // change the statement height fitRoom reserves), and now.json (reveals the
+  // placard row). Fading in before they settle shows the painting resizing and
+  // the heading shifting, so wait for all three and re-fit once before reveal.
+  // Deferred a microtask: window.__nowReady is assigned further down the module.
   const img = document.getElementById('room-img')
-  const ready = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve()
-  Promise.race([ready, new Promise(r => setTimeout(r, 450))]).then(go)
+  Promise.resolve().then(() => {
+    const settled = Promise.all([
+      img && img.decode ? img.decode() : null,
+      document.fonts && document.fonts.ready,
+      window.__nowReady,
+    ].map(p => Promise.resolve(p).catch(() => {})))
+    return Promise.race([settled, new Promise(r => setTimeout(r, 700))])
+  }).then(() => {
+    if (!isMobile() && !window.__ROOM_EMBEDDED__) fitRoom()
+    go()
+  })
 }
 
 function dismissLoader() {
@@ -1141,7 +1155,7 @@ document.querySelectorAll('.zone').forEach(zone => {
 // Driven by public/now.json. Fail-silent: if the fetch fails, the placards stay
 // hidden and the easel overlay stays empty — the page never breaks.
 function initNowDiptych() {
-  fetch('/now.json', { cache: 'no-cache' })
+  return fetch('/now.json', { cache: 'no-cache' })
     .then(r => { if (!r.ok) throw new Error('now.json ' + r.status); return r.json() })
     .then(data => {
       const painting = data?.painting
@@ -1192,11 +1206,12 @@ function initNowDiptych() {
 
       // now.json resolves after the initial fitRoom(); re-fit on desktop so the
       // reserve accounts for the newly-visible placard row. (Mobile is fixed-pos.)
-      if (!isMobile()) requestAnimationFrame(fitRoom)
+      // Synchronous (not rAF) so playEntry() can fade in only after this final fit.
+      if (!isMobile()) fitRoom()
     })
     .catch(() => { /* fail silent — placards stay hidden, page unaffected */ })
 }
-initNowDiptych()
+window.__nowReady = initNowDiptych()
 
 // ── NAV LOGO ─────────────────────────────────────────────────
 // Tapping "Shina Foo" while on index.html triggers a full page reload
