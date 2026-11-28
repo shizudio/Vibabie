@@ -56,7 +56,11 @@
     <!-- The concept landing, rendered in place (coffee-landing/, from github.com/shizudio/Shizudio-Coffee).
          One document and one scroll: no iframe to hand the gesture to. data-i18n-skip keeps the site's
          dictionary translator out; the landing carries its own English and Chinese copy. -->
-    <div id="coffee-landing" class="coffee-site" data-lang="en" data-i18n-skip aria-label="A Coffee Machine concept"></div>
+    <section class="coffee-entry" id="coffee-entry" aria-label="A Coffee Machine concept">
+      <!-- Frame outline for the entry: grows from the collage column to the full viewport (coffee.js). -->
+      <div class="coffee-entry-frame" aria-hidden="true"></div>
+      <div id="coffee-landing" class="coffee-site" data-lang="en" data-i18n-skip></div>
+    </section>
 
     <div class="project-foot coffee-project-foot">
       <a class="project-back" href="work.html">Design</a>
@@ -68,5 +72,6 @@
   <script type="module" src="vinyl-widget.js"></script>
   <script type="module" src="i18n.js"></script>
   <script type="module" src="/coffee-landing/main.tsx"></script>
+  <script type="module" src="coffee.js"></script>
 </body>
 </html>

@@ -12,3 +12,33 @@
 @media (max-width: 900px) {
   .coffee-project-foot { padding-left: var(--page-gutter); }
 }
+
+/* ── Entry: the concept arrives as a frame that grows out of the collage column ──
+   coffee.js writes the frame's rectangle and the reveal from scroll position. The landing is laid out at
+   full width the whole time and only clipped, so nothing reflows, and once the frame fills the screen the
+   clip comes off and the page simply keeps scrolling. No pinning and no scroll lock. */
+.coffee-entry {
+  position: relative;
+  margin-top: clamp(120px, 22vh, 240px);
+}
+.coffee-entry-frame {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: var(--entry-left, 40%);
+  width: var(--entry-width, 60%);
+  height: var(--entry-height, 80vh);
+  border: 1px solid var(--border);
+  pointer-events: none;
+}
+.coffee-entry .coffee-site {
+  clip-path: inset(0 var(--entry-inset-right, 0px) var(--entry-inset-bottom, 0px) var(--entry-inset-left, 0px));
+  opacity: var(--entry-opacity, 0);
+}
+.coffee-entry[data-entry="open"] .coffee-entry-frame { display: none; }
+.coffee-entry[data-entry="open"] .coffee-site { clip-path: none; opacity: 1; }
+/* Reduced motion, or no script: the concept is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .coffee-entry-frame { display: none; }
+  .coffee-entry .coffee-site { clip-path: none; opacity: 1; }
+}
