@@ -52,13 +52,11 @@
     <div class="pd-dialog-shell">
       <div class="pd-dialog-top">
         <div><span id="pd-dialog-label" class="pd-dialog-label">Photographs</span><span id="pd-dialog-count" aria-live="polite"></span></div>
-        <div class="pd-dialog-actions"><button id="pd-dialog-grid" type="button" hidden>All photographs</button><button id="pd-dialog-close" type="button" autofocus aria-label="Close photographs">Close</button></div>
       </div>
       <div id="pd-dialog-grid-view" class="pd-dialog-grid" hidden></div>
       <div id="pd-dialog-photo-view" class="pd-dialog-photo-view">
-        <div class="pd-dialog-image-wrap"><div id="pd-dialog-zoom" class="pd-dialog-zoom"><img id="pd-dialog-image" alt="" draggable="false"></div><p id="pd-image-error" hidden>This photograph couldn’t load. Try the next photograph or close and refresh.</p></div>
+        <div class="pd-dialog-image-wrap"><div id="pd-track" class="pd-track"><img id="pd-slide-prev" class="pd-slide-peek" alt="" aria-hidden="true" draggable="false"><div id="pd-dialog-zoom" class="pd-dialog-zoom"><img id="pd-dialog-image" alt="" draggable="false"></div><img id="pd-slide-next" class="pd-slide-peek" alt="" aria-hidden="true" draggable="false"></div><p id="pd-image-error" hidden>This photograph couldn’t load. Swipe to the next one.</p></div>
         <p id="pd-dialog-caption"></p>
-        <div class="pd-dialog-navigation"><button id="pd-previous" type="button" aria-label="Previous photograph">Previous</button><button id="pd-next" type="button" aria-label="Next photograph">Next</button></div>
       </div>
     </div>
   </dialog>

@@ -127,9 +127,14 @@ export function createPhotodumpHandler({ env = process.env, store = storage,
           if (!ID.test(id)) throw new RequestError(400, 'Invalid photo ID')
           const image = await store.image(id, env.BLOB_READ_WRITE_TOKEN)
           if (!image) return send(404, { error: 'Photo not found' })
-          res.setHeader('Content-Type', 'image/jpeg')
-          res.setHeader('Content-Length', image.length)
-          return res.status(200).end(image)
+          // Ids are content hashes, so an image never changes under its URL.
+          const body = query.get('thumb') === '1'
+            ? await sharp(image).resize({ width: 320, height: 320, fit: 'cover' }).webp({ quality: 72 }).toBuffer()
+            : image
+          res.setHeader('Content-Type', query.get('thumb') === '1' ? 'image/webp' : 'image/jpeg')
+          res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
+          res.setHeader('Content-Length', body.length)
+          return res.status(200).end(body)
         }
         const cursor = query.get('cursor') || undefined
         if (cursor && (cursor.length > 2048 || /[\r\n\0]/.test(cursor))) throw new RequestError(400, 'Invalid cursor')

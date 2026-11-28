@@ -2,6 +2,7 @@
 export function normalizePhoto(value) {
   if (!value || !/^[a-f0-9]{64}$/.test(value.id) || typeof value.capturedAt !== 'string' || !Number.isFinite(Date.parse(value.capturedAt))) return null
   const photo = { id: value.id, capturedAt: new Date(value.capturedAt).toISOString(), imageUrl: `/api/photodump?image=${value.id}` }
+  Object.defineProperty(photo, 'thumbUrl', { value: `/api/photodump?image=${value.id}&thumb=1`, enumerable: false })
   if (Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90 && Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180) {
     photo.latitude = value.latitude
     photo.longitude = value.longitude

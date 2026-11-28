@@ -1,13 +1,10 @@
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import 'leaflet.markercluster/dist/MarkerCluster.css'
+import * as maplibregl from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import Supercluster from 'supercluster'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import { loadPhotos } from './photodump-data.js'
 import { cityFromGeocode, photosInCity } from './photodump-city.js'
 import { attachPhotoGestures, createPhotoGesture, mapShouldDrag, pageLockStyle, photoTransformStyle } from './photodump-gesture.js'
-
-// Markercluster 1.x attaches to the shared Leaflet global.
-window.L = L
-await import('leaflet.markercluster')
 
 const $ = id => document.getElementById(id)
 const dateLong = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
@@ -33,57 +30,35 @@ let citiesReady = Promise.resolve()
 const cityCache = new Map()
 const desktopPins = matchMedia('(min-width: 1024px)')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const map = L.map('pd-map', {
-  center: [22, 15], zoom: 2, minZoom: 2, maxZoom: 16,
-  zoomControl: false, scrollWheelZoom: false, touchZoom: false, boxZoom: false,
-  doubleClickZoom: false, keyboard: false, dragging: true, tapHold: false,
-  zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false,
-  attributionControl: true,
+// Vite pre-bundling moves the library, so point it at the worker explicitly.
+maplibregl.setWorkerUrl(workerUrl)
+// Vector tiles from OpenFreeMap, recoloured to the paper palette (scripts/build-photodump-style.py).
+const map = new maplibregl.Map({
+  container: 'pd-map', style: '/photodump-style.json',
+  center: [15, 22], zoom: 1, minZoom: 1, maxZoom: 17,
+  attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+  renderWorldCopies: false, fadeDuration: 0,
 })
-map.getContainer().style.touchAction = 'none'
-map.attributionControl.setPrefix('')
-// World Light Gray Canvas. Esri's path is {z}/{y}/{x}. Zoom 17+ is a "data not yet available" tile.
-const canvas = { maxZoom: 16, updateWhenIdle: true, keepBuffer: 1 }
-const base = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-  ...canvas,
-  attribution: 'Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, and the GIS user community',
-}).addTo(map)
-const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
-  ...canvas, zIndex: 2,
-}).addTo(map)
-const tileReady = { base: false, labels: false }
-const tileFailed = { base: false, labels: false }
-function watchTiles(layer, name) {
-  layer.on('load', () => {
-    tileReady[name] = true
-    if (tileReady.base && tileReady.labels) {
-      entry.tilesReady = true
-      revealMap()
-    }
-  })
-  layer.on('tileerror', () => {
-    tileFailed[name] = true
-    $('pd-tile-error').hidden = false
-  })
-  layer.on('tileload', () => {
-    tileFailed[name] = false
-    $('pd-tile-error').hidden = !(tileFailed.base || tileFailed.labels)
-  })
-}
-watchTiles(base, 'base')
-watchTiles(labels, 'labels')
+map.touchZoomRotate.disableRotation()
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+map.on('load', () => { entry.tilesReady = true; revealMap() })
+map.on('error', event => { if (event.sourceId) $('pd-tile-error').hidden = false })
+map.on('sourcedata', event => { if (event.sourceId && event.isSourceLoaded) $('pd-tile-error').hidden = true })
 
+// Framed photo prints. The element is the marker itself: a real button, so it is focusable and named.
 function pin(photo, count = 1) {
   const imageSize = desktopPins.matches ? 128 : 64
-  const frameSize = imageSize + 8 // 3px mat + 1px border on each side
+  const marker = document.createElement('button')
+  marker.type = 'button'
+  marker.className = 'pd-photo-marker'
   const frame = document.createElement('span')
   frame.className = `pd-pin${count > 1 ? ' pd-pin-stack' : ''}`
   const image = document.createElement('img')
-  image.src = photo.imageUrl
+  image.src = photo.thumbUrl
   image.alt = ''
   image.width = imageSize
   image.height = imageSize
-  image.loading = 'lazy'
+  image.decoding = 'async'
   frame.append(image)
   if (count > 1) {
     const countLabel = document.createElement('span')
@@ -91,47 +66,61 @@ function pin(photo, count = 1) {
     countLabel.textContent = count
     frame.append(countLabel)
   }
-  return L.divIcon({ html: frame, className: 'pd-photo-marker', iconSize: [frameSize, frameSize], iconAnchor: [frameSize / 2, frameSize + 12] })
+  marker.append(frame)
+  return marker
 }
 
-const clusters = L.markerClusterGroup({
-  maxClusterRadius: 64, showCoverageOnHover: false, zoomToBoundsOnClick: false,
-  spiderfyOnMaxZoom: false, animate: false, animateAddingMarkers: false,
-  iconCreateFunction(cluster) {
-    const children = cluster.getAllChildMarkers().sort((a, b) => b.photo.capturedAt.localeCompare(a.photo.capturedAt))
-    return pin(children[0].photo, children.length)
-  },
-}).addTo(map)
-clusters.on('clusterclick', event => {
-  const photos = event.layer.getAllChildMarkers().map(marker => marker.photo).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
-  openPhoto(photos[0], event.layer.getElement())
-})
-clusters.on('clustermouseover', event => {
-  const element = event.layer.getElement()
-  element?.setAttribute('aria-label', `Explore ${event.layer.getChildCount()} photographs from this area`)
-})
-clusters.on('animationend', labelClusters)
-map.on('zoomend moveend layeradd', labelClusters)
-// CSS changes the print size at the same breakpoint; refresh Leaflet geometry too.
+// Supercluster groups nearby photos; DOM markers are reconciled whenever the camera settles.
+const newestFirst = (a, b) => b.capturedAt.localeCompare(a.capturedAt) || a.id.localeCompare(b.id)
+const live = new Map()
+let index = null
+// Fallback city: photos within roughly 50km, used until (or unless) the geocoder names the city.
+const nearby = new Map()
+function clearMarkers() {
+  for (const marker of live.values()) marker.remove()
+  live.clear()
+}
+function buildIndex() {
+  const located = state.photos.filter(photo => 'latitude' in photo)
+  const features = located.map(photo => ({ type: 'Feature', properties: { photo }, geometry: { type: 'Point', coordinates: [photo.longitude, photo.latitude] } }))
+  index = new Supercluster({ radius: desktopPins.matches ? 90 : 60, maxZoom: 16, minPoints: 2 })
+  index.load(features)
+  const metro = new Supercluster({ radius: 40, maxZoom: 6, minPoints: 2 })
+  metro.load(features)
+  nearby.clear()
+  for (const item of metro.getClusters([-180, -85, 180, 85], 6)) {
+    const photos = item.properties.cluster ? metro.getLeaves(item.properties.cluster_id, Infinity).map(leaf => leaf.properties.photo) : [item.properties.photo]
+    for (const photo of photos) nearby.set(photo.id, photos)
+  }
+}
+function createMarker(item) {
+  const { cluster, cluster_id: clusterId, photo: single } = item.properties
+  const photos = cluster ? index.getLeaves(clusterId, Infinity).map(leaf => leaf.properties.photo).sort(newestFirst) : [single]
+  const element = pin(photos[0], photos.length)
+  element.setAttribute('aria-label', photos.length > 1 ? `Explore ${photos.length} photographs from this area` : `Explore photograph from ${dateLong.format(new Date(photos[0].capturedAt))}`)
+  element.addEventListener('click', event => { event.stopPropagation(); openPhoto(photos[0], element) })
+  return new maplibregl.Marker({ element, anchor: 'bottom', offset: [0, -12] }).setLngLat(item.geometry.coordinates).addTo(map)
+}
+function syncMarkers() {
+  if (!index) return
+  const bounds = map.getBounds()
+  const padLng = (bounds.getEast() - bounds.getWest()) * .2, padLat = (bounds.getNorth() - bounds.getSouth()) * .2
+  const box = [Math.max(-180, bounds.getWest() - padLng), Math.max(-85, bounds.getSouth() - padLat), Math.min(180, bounds.getEast() + padLng), Math.min(85, bounds.getNorth() + padLat)]
+  // Supercluster counts 256px tiles; MapLibre zooms are one level lower for the same scale.
+  const items = index.getClusters(box, Math.min(17, Math.floor(map.getZoom()) + 1))
+  const wanted = new Map(items.map(item => [item.properties.cluster ? `c${item.properties.cluster_id}:${item.properties.point_count}` : `p${item.properties.photo.id}`, item]))
+  for (const [key, marker] of live) if (!wanted.has(key)) { marker.remove(); live.delete(key) }
+  for (const [key, item] of wanted) if (!live.has(key)) live.set(key, createMarker(item))
+}
+map.on('moveend', syncMarkers)
+// CSS changes the print size at the same breakpoint; rebuild geometry too.
 desktopPins.addEventListener('change', () => {
-  clusters.eachLayer(marker => { if (marker.photo) marker.setIcon(pin(marker.photo)) })
-  clusters.refreshClusters()
-  labelClusters()
-  map.invalidateSize({ animate: false, pan: false })
+  clearMarkers()
+  buildIndex()
+  map.resize()
   fitPhotos()
+  syncMarkers()
 })
-
-function labelClusters() {
-  // Cluster icon DOM is managed by Leaflet; give every generated control a useful name.
-  map.eachLayer(layer => {
-    if (typeof layer.getChildCount !== 'function') return
-    const element = layer.getElement?.()
-    if (!element) return
-    element.setAttribute('aria-label', `Explore ${layer.getChildCount()} photographs from this area`)
-    element.setAttribute('role', 'button')
-    element.setAttribute('tabindex', '0')
-  })
-}
 
 function setView(view) {
   state.view = view
@@ -139,18 +128,16 @@ function setView(view) {
   $('pd-stack-view').hidden = view !== 'stack'
   $('pd-map-button').setAttribute('aria-pressed', String(view === 'map'))
   $('pd-stack-button').setAttribute('aria-pressed', String(view === 'stack'))
-  if (view === 'map') map.invalidateSize({ animate: false })
+  if (view === 'map') map.resize()
 }
 
 function fitPhotos() {
   const located = state.photos.filter(photo => 'latitude' in photo)
   const frameSize = desktopPins.matches ? 136 : 72
-  if (located.length) map.fitBounds(L.latLngBounds(located.map(photo => [photo.latitude, photo.longitude])), {
-    paddingTopLeft: [frameSize / 2 + 32, frameSize + 48],
-    paddingBottomRight: [frameSize / 2 + 32, 60],
-    maxZoom: 12, animate: false,
-  })
-  else map.setView([22, 15], 2, { animate: false })
+  if (located.length) {
+    const bounds = located.reduce((box, photo) => box.extend([photo.longitude, photo.latitude]), new maplibregl.LngLatBounds())
+    map.fitBounds(bounds, { padding: { top: frameSize + 48, bottom: 60, left: frameSize / 2 + 32, right: frameSize / 2 + 32 }, maxZoom: 11, animate: false })
+  } else map.jumpTo({ center: [15, 22], zoom: 1 })
 }
 
 function photoButton(photo) {
@@ -160,7 +147,7 @@ function photoButton(photo) {
   const date = dateLong.format(new Date(photo.capturedAt))
   button.setAttribute('aria-label', `Open photograph taken ${date}${'latitude' in photo ? '' : ', no recorded location'}`)
   const image = document.createElement('img')
-  image.src = photo.imageUrl
+  image.src = photo.thumbUrl
   image.alt = `Photograph taken ${date}`
   image.loading = 'lazy'
   image.decoding = 'async'
@@ -206,7 +193,7 @@ function renderStacks() {
       print.style.setProperty('--y', `${offsets[index][1]}px`)
       print.style.setProperty('--order', index)
       const image = document.createElement('img')
-      image.src = photo.imageUrl
+      image.src = photo.thumbUrl
       image.alt = ''
       image.loading = 'lazy'
       print.append(image)
@@ -226,17 +213,9 @@ function renderStacks() {
 }
 
 function renderPhotos() {
-  clusters.clearLayers()
+  clearMarkers()
+  buildIndex()
   const located = state.photos.filter(photo => 'latitude' in photo)
-  for (const photo of located) {
-    const marker = L.marker([photo.latitude, photo.longitude], {
-      icon: pin(photo), title: `Explore photograph from ${dateLong.format(new Date(photo.capturedAt))}`,
-      alt: `Explore photograph from ${dateLong.format(new Date(photo.capturedAt))}`, keyboard: true, autoPanOnFocus: false,
-    })
-    marker.photo = photo
-    marker.on('click', () => openPhoto(photo, marker.getElement()))
-    clusters.addLayer(marker)
-  }
   const total = state.photos.length
   const unlocated = total - located.length
   $('pd-count').textContent = `${total} photograph${total === 1 ? '' : 's'}${unlocated ? ` · ${unlocated} without a location` : ''}`
@@ -250,7 +229,7 @@ function renderPhotos() {
   }
   renderStacks()
   fitPhotos()
-  labelClusters()
+  syncMarkers()
 }
 
 async function refresh() {
@@ -284,7 +263,7 @@ async function refresh() {
   } finally {
     clearTimeout(timeout)
     entry.dataReady = true
-    if (!base.isLoading() && !labels.isLoading()) entry.tilesReady = true
+    if (map.loaded()) entry.tilesReady = true
     revealMap()
     if (state.controller === controller) {
       $('pd-refresh').disabled = false
@@ -336,8 +315,11 @@ const gestures = createPhotoGesture()
 function lockMap(locked) {
   const container = map.getContainer()
   container.classList.toggle('pd-map-locked', locked)
-  if (mapShouldDrag(locked)) map.dragging.enable()
-  else map.dragging.disable()
+  for (const handler of [map.dragPan, map.touchZoomRotate, map.doubleClickZoom]) {
+    if (mapShouldDrag(locked)) handler.enable()
+    else handler.disable()
+  }
+  map.touchZoomRotate.disableRotation()
   // pan-y lets iOS rubber-band the viewport instead of dragging the map.
   container.style.touchAction = 'none'
 }
@@ -391,7 +373,10 @@ function showDialog(trigger) {
   dialog.showModal()
 }
 function galleryFor(photo) {
-  return photosInCity(state.photos, photo).sort((a, b) => b.capturedAt.localeCompare(a.capturedAt) || a.id.localeCompare(b.id))
+  // A geocoded city wins. Until then, or if it never resolves, nearby photographs (~50km) stand in.
+  const named = photosInCity(state.photos, photo)
+  const group = photo.cityKey ? named : (nearby.get(photo.id) || named)
+  return [...group].sort(newestFirst)
 }
 function showPhotoGallery(photo, trigger) {
   const gallery = galleryFor(photo)
@@ -427,28 +412,18 @@ function openCollection(photos, title, trigger) {
   renderDialog()
   showDialog(trigger)
 }
-function showCollectionGrid() {
-  state.dialogMode = 'grid'
-  renderDialog()
-  $('pd-dialog-grid-view').querySelector('button')?.focus({ preventScroll: true })
-}
 function renderDialog() {
   const gridMode = state.dialogMode === 'grid'
   dialog.dataset.view = state.dialogMode
   $('pd-dialog-label').textContent = state.dialogTitle
   $('pd-dialog-grid-view').hidden = !gridMode
   $('pd-dialog-photo-view').hidden = gridMode
-  $('pd-dialog-grid').hidden = gridMode || state.dialogPhotos.length < 2
   if (gridMode) {
     resetZoom('')
     $('pd-dialog-count').textContent = `${state.dialogPhotos.length} photographs`
     $('pd-dialog-image').removeAttribute('src')
     const grid = $('pd-dialog-grid-view')
-    grid.replaceChildren(...state.dialogPhotos.map(photo => {
-      const button = photoButton(photo)
-      button.addEventListener('click', () => { $('pd-dialog-close').focus({ preventScroll: true }) })
-      return button
-    }))
+    grid.replaceChildren(...state.dialogPhotos.map(photo => photoButton(photo)))
     return
   }
   const photo = state.dialogPhotos[state.dialogIndex]
@@ -464,39 +439,58 @@ function renderDialog() {
     if (image.complete && image.naturalWidth) image.classList.remove('is-pending')
   }
   image.alt = `Photograph taken ${dateLong.format(new Date(photo.capturedAt))}`
-  playPhotoMotion(image, photoMotion)
-  photoMotion = 0
+  // Neighbours peek in at the edges to invite a swipe; the loop never ends.
+  const count = state.dialogPhotos.length
+  for (const [id, step] of [['pd-slide-prev', -1], ['pd-slide-next', 1]]) {
+    const slide = $(id)
+    slide.hidden = count < 2
+    if (count > 1) slide.src = state.dialogPhotos[(state.dialogIndex + step + count) % count].imageUrl
+  }
+  centerTrack(0, false)
   $('pd-dialog-caption').textContent = dateLong.format(new Date(photo.capturedAt))
   $('pd-dialog-count').textContent = `${state.dialogIndex + 1} / ${state.dialogPhotos.length}`
-  $('pd-previous').disabled = state.dialogIndex === 0
-  $('pd-next').disabled = state.dialogIndex === state.dialogPhotos.length - 1
 }
-let photoMotion = 0
-function playPhotoMotion(image, direction) {
-  if (!direction || reducedMotion.matches) {
-    image.style.animation = ''
-    return
-  }
-  const name = direction > 0 ? 'pd-photo-next' : 'pd-photo-prev'
-  image.style.animation = 'none'
-  void image.offsetWidth
-  image.style.animation = `${name} 280ms ease-out both`
+// Carousel: the track is translated so the current print sits centred; a drag adds a live offset.
+const track = $('pd-track')
+let sliding = false
+function centerOffset(slide) {
+  return track.parentElement.clientWidth / 2 - (slide.offsetLeft + slide.offsetWidth / 2)
+}
+function centerTrack(drag = 0, animate = true) {
+  track.style.transition = animate && !reducedMotion.matches ? 'transform 300ms cubic-bezier(.2,.7,.2,1)' : 'none'
+  track.style.transform = `translate3d(${centerOffset(zoomEl) + drag}px,0,0)`
 }
 function stepPhoto(direction) {
-  if (state.dialogMode !== 'photo') return
-  const index = state.dialogIndex + direction
-  if (index < 0 || index >= state.dialogPhotos.length) return
-  const focused = document.activeElement
-  state.dialogIndex = index
-  photoMotion = direction
-  renderDialog()
-  if (focused?.disabled) $('pd-dialog-close').focus({ preventScroll: true })
+  const count = state.dialogPhotos.length
+  if (state.dialogMode !== 'photo' || count < 2 || sliding) return
+  const advance = () => {
+    state.dialogIndex = (state.dialogIndex + direction + count) % count
+    renderDialog()
+  }
+  if (reducedMotion.matches) return advance()
+  sliding = true
+  const target = $(direction > 0 ? 'pd-slide-next' : 'pd-slide-prev')
+  track.style.transition = 'transform 300ms cubic-bezier(.2,.7,.2,1)'
+  track.style.transform = `translate3d(${centerOffset(target)}px,0,0)`
+  const done = event => {
+    if (event && event.target !== track) return
+    clearTimeout(fallback)
+    track.removeEventListener('transitionend', done)
+    advance()
+    sliding = false
+  }
+  const fallback = setTimeout(done, 400)
+  track.addEventListener('transitionend', done)
 }
+for (const id of ['pd-dialog-image', 'pd-slide-prev', 'pd-slide-next']) $(id).addEventListener('load', () => { if (!sliding && !drag) centerTrack(0, false) })
+$('pd-slide-prev').addEventListener('click', () => stepPhoto(-1))
+$('pd-slide-next').addEventListener('click', () => stepPhoto(1))
+addEventListener('resize', () => { if (dialog.open && state.dialogMode === 'photo') centerTrack(0, false) })
 dialog.addEventListener('close', () => {
   resetZoom('')
   lockMap(false)
   lockPage(false)
-  $('pd-dialog-image').removeAttribute('src')
+  for (const id of ['pd-dialog-image', 'pd-slide-prev', 'pd-slide-next']) $(id).removeAttribute('src')
   $('pd-dialog-image').style.animation = ''
   $('pd-dialog-image').style.transform = ''
   $('pd-dialog-image').style.webkitTransform = ''
@@ -514,6 +508,7 @@ dialog.addEventListener('keydown', event => {
   if (event.key === 'ArrowRight') stepPhoto(1)
   if (event.key === 'Tab') {
     const controls = [...dialog.querySelectorAll('button:not(:disabled)')].filter(button => button.getClientRects().length)
+    if (!controls.length) { event.preventDefault(); return }
     const first = controls[0], last = controls[controls.length - 1]
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
@@ -531,10 +526,6 @@ $('pd-dialog-image').addEventListener('error', () => {
   $('pd-dialog-image').hidden = true
   $('pd-image-error').hidden = false
 })
-$('pd-dialog-close').addEventListener('click', () => dialog.close())
-$('pd-dialog-grid').addEventListener('click', showCollectionGrid)
-$('pd-previous').addEventListener('click', () => stepPhoto(-1))
-$('pd-next').addEventListener('click', () => stepPhoto(1))
 
 // Phone pinch lives on touch and gesture events. See photodump-gesture.js.
 // At 1x a horizontal swipe steps the city. Two fingers zoom. While zoomed, one
@@ -577,6 +568,28 @@ attachPhotoGestures(dialog, document, gestures, {
   },
   apply: applyGestureResult,
 })
+// Visual follow for the swipe. photodump-gesture.js still decides on release whether to step;
+// this only slides the strip under one finger at 1x, and closes on a long downward swipe.
+let drag = null
+dialog.addEventListener('touchstart', event => {
+  drag = event.touches.length === 1 && !sliding && zoom.scale === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY, top: dialog.scrollTop, moving: false } : null
+}, { passive: true })
+dialog.addEventListener('touchmove', event => {
+  if (!drag || event.touches.length !== 1 || zoom.scale !== 1) { if (drag?.moving) centerTrack(0); drag = null; return }
+  const dx = event.touches[0].clientX - drag.x, dy = event.touches[0].clientY - drag.y
+  if (!drag.moving && state.dialogMode === 'photo' && state.dialogPhotos.length > 1 && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) drag.moving = true
+  if (drag.moving) centerTrack(dx, false)
+}, { passive: true })
+dialog.addEventListener('touchend', event => {
+  if (!drag) return
+  const touch = event.changedTouches[0]
+  const dy = touch.clientY - drag.y, dx = touch.clientX - drag.x
+  const { moving, top } = drag
+  drag = null
+  if (moving) { if (!sliding) centerTrack(0); return }
+  if (top === 0 && dialog.scrollTop === 0 && zoom.scale === 1 && dy > 90 && dy > Math.abs(dx) * 1.5) dialog.close()
+}, { passive: true })
+dialog.addEventListener('touchcancel', () => { if (drag?.moving && !sliding) centerTrack(0); drag = null })
 document.addEventListener('click', event => {
   if (!swallowPhotoClick) return
   swallowPhotoClick = false
@@ -589,6 +602,6 @@ $('pd-stack-button').addEventListener('click', () => setView('stack'))
 $('pd-refresh').addEventListener('click', refresh)
 $('pd-retry').addEventListener('click', refresh)
 $('pd-fit').addEventListener('click', fitPhotos)
-$('pd-zoom-in').addEventListener('click', () => map.zoomIn(1, { animate: false }))
-$('pd-zoom-out').addEventListener('click', () => map.zoomOut(1, { animate: false }))
+$('pd-zoom-in').addEventListener('click', () => map.zoomIn({ duration: 250 }))
+$('pd-zoom-out').addEventListener('click', () => map.zoomOut({ duration: 250 }))
 await refresh()
