@@ -15,7 +15,37 @@
      transition: opacity 1s ease;
    }
    .stage.visible { opacity: 1; }
-   
+
+   /* ── ENTRY ──
+      One quiet stagger, ~1.2s end to end: room 0–600ms, statement 120–720,
+      header 240–840, footer 480–1080. Opacity (plus an 8px settle on the chrome)
+      only — nothing that moves the room, so fitRoom()/hotspot measurements stay
+      true mid-animation. Ease-out per DESIGN.md. Pending state is set by the
+      inline script in index.html; reduced-motion never enters it. */
+   html.entry-pending .frame-mount,
+   html.entry-pending .room-statement,
+   html.entry-pending .site-header,
+   html.entry-pending .site-footer { opacity: 0; }
+
+   @keyframes entryFade { from { opacity: 0; } to { opacity: 1; } }
+   @keyframes entryRise {
+     from { opacity: 0; transform: translateY(8px); }
+     to   { opacity: 1; transform: translateY(0); }
+   }
+
+   html.entered .frame-mount {
+     animation: entryFade 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+   }
+   html.entered .room-statement {
+     animation: entryFade 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+   }
+   html.entered .site-header.fade-up {
+     animation: entryRise 600ms cubic-bezier(0.22, 1, 0.36, 1) 240ms forwards;
+   }
+   html.entered .site-footer.fade-up {
+     animation: entryRise 600ms cubic-bezier(0.22, 1, 0.36, 1) 480ms forwards;
+   }
+
    /* ── FRAME (oil painting canvas) ── */
    .frame-mount {
      background: none;

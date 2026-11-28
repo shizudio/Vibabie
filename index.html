@@ -31,6 +31,21 @@
     // paint. Setting the flag unconditionally makes it the only path.
     try { sessionStorage.setItem('skip-loader', '1') } catch (e) {}
     document.write('<style>.loader{display:none!important}.stage{opacity:1!important;visibility:visible!important}</style>')
+    // Entry choreography (see index.css "ENTRY"): hold the room, statement and
+    // chrome at opacity 0 until the painting has decoded, then fade them in as
+    // one short stagger. index.js adds .entered; this timer is the failsafe so
+    // a script error can never leave the page blank.
+    if (!window.__ROOM_EMBEDDED__ && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('entry-pending')
+      setTimeout(function () {
+        ;['site-header', 'site-footer'].forEach(function (id) {
+          var el = document.getElementById(id)
+          if (el) el.classList.add('fade-up')
+        })
+        document.documentElement.classList.remove('entry-pending')
+        document.documentElement.classList.add('entered')
+      }, 1200)
+    }
   </script>
   <div class="loader" id="loader">
     <p class="loader-statement">Shizudio is a room I'm slowly furnishing with the things I make, notice, and return to.</p>

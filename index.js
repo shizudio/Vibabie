@@ -34,6 +34,33 @@ function markRoomReady() {
   if (stage) stage.classList.add('room-ready')
 }
 
+// ── ENTRY MOTION ─────────────────────────
+// Staggered fade (room → statement → header → footer, ~1.2s total) timed in
+// index.css. Waits for the painting to decode so it fades in whole instead of
+// painting in strips; capped at 450ms so a slow network never delays the page.
+// index.html's inline failsafe plays the same reveal at 1.2s if this never runs.
+function playEntry() {
+  const root = document.documentElement
+  const header = document.getElementById('site-header')
+  const footer = document.getElementById('site-footer')
+  const go = () => {
+    if (root.classList.contains('entered')) return
+    if (header) header.classList.add('fade-up')
+    if (footer) footer.classList.add('fade-up')
+    root.classList.remove('entry-pending')
+    root.classList.add('entered')
+  }
+  if (!root.classList.contains('entry-pending')) {
+    // Embedded or reduced-motion: no stagger, just show the chrome.
+    if (header) header.classList.add('fade-up')
+    if (footer) footer.classList.add('fade-up')
+    return
+  }
+  const img = document.getElementById('room-img')
+  const ready = img && img.decode ? img.decode().catch(() => {}) : Promise.resolve()
+  Promise.race([ready, new Promise(r => setTimeout(r, 450))]).then(go)
+}
+
 function dismissLoader() {
   loader.classList.add('hidden')
   stage.classList.add('visible')
@@ -53,10 +80,7 @@ if (skipLoader) {
   if (!window.__ROOM_EMBEDDED__) sessionStorage.removeItem('skip-loader')
   if (loader) loader.classList.add('hidden')
   if (stage) stage.classList.add('visible')
-  const header = document.getElementById('site-header')
-  const footer = document.getElementById('site-footer')
-  if (header) { header.classList.add('fade-up'); header.style.animationDelay = '0s' }
-  if (footer) { footer.classList.add('fade-up'); footer.style.animationDelay = '0s' }
+  playEntry()
   initMobileShimmer()
   if (isMobile()) {
     // Apply the overview transform on the next frame, then reveal.
