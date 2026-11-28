@@ -98,7 +98,7 @@ function createMarker(item) {
   const photos = cluster ? index.getLeaves(clusterId, Infinity).map(leaf => leaf.properties.photo).sort(newestFirst) : [single]
   const element = pin(photos[0], photos.length)
   element.setAttribute('aria-label', photos.length > 1 ? `Explore ${photos.length} photographs from this area` : `Explore photograph from ${dateLong.format(new Date(photos[0].capturedAt))}`)
-  element.addEventListener('click', event => { event.stopPropagation(); openPhoto(photos[0], element) })
+  element.addEventListener('click', event => { event.stopPropagation(); openPhoto(photos[0], element, photos) })
   return new maplibregl.Marker({ element, anchor: 'bottom', offset: [0, -12] }).setLngLat(item.geometry.coordinates).addTo(map)
 }
 function syncMarkers() {
@@ -372,32 +372,43 @@ function showDialog(trigger) {
   lockPage(true)
   dialog.showModal()
 }
-function galleryFor(photo) {
+function cityOf(photo) {
   // A geocoded city wins. Until then, or if it never resolves, nearby photographs (~50km) stand in.
   const named = photosInCity(state.photos, photo)
-  const group = photo.cityKey ? named : (nearby.get(photo.id) || named)
-  return [...group].sort(newestFirst)
+  return photo.cityKey ? named : (nearby.get(photo.id) || named)
 }
-function showPhotoGallery(photo, trigger) {
-  const gallery = galleryFor(photo)
+// A map pin can hold more than one city (Guangzhou and Zhongshan share a pin when zoomed out).
+// The gallery is every city in the pin, so its count always matches the number on the print.
+function galleryFor(members) {
+  const byId = new Map()
+  for (const member of members) for (const photo of cityOf(member)) byId.set(photo.id, photo)
+  return [...byId.values()].sort(newestFirst)
+}
+function titleFor(gallery) {
+  const names = [...new Set(gallery.map(photo => photo.city).filter(Boolean))]
+  return names.length ? names.join(' · ') : 'Photographs'
+}
+function showPhotoGallery(photo, trigger, members) {
+  state.dialogMembers = members
+  const gallery = galleryFor(members)
   state.dialogPhotos = gallery
   state.dialogIndex = Math.max(0, gallery.findIndex(item => item.id === photo.id))
   state.dialogMode = 'photo'
-  state.dialogTitle = photo.city || 'Photographs'
+  state.dialogTitle = titleFor(gallery)
   renderDialog()
   showDialog(trigger)
 }
-async function openPhoto(photo, trigger) {
+async function openPhoto(photo, trigger, members = [photo]) {
   // Wait briefly so the first frame is the whole city, not the map cluster that was tapped.
-  if ('latitude' in photo && !photo.cityKey) await Promise.race([citiesReady, new Promise(resolve => setTimeout(resolve, 4000))])
-  showPhotoGallery(photo, trigger)
+  if (members.some(member => 'latitude' in member && !member.cityKey)) await Promise.race([citiesReady, new Promise(resolve => setTimeout(resolve, 4000))])
+  showPhotoGallery(photo, trigger, members)
 }
 function widenOpenGallery() {
   if (!dialog.open || state.dialogMode !== 'photo') return
   const current = state.dialogPhotos[state.dialogIndex]
   if (!current) return
-  const gallery = galleryFor(current)
-  const title = current.city || 'Photographs'
+  const gallery = galleryFor(state.dialogMembers || [current])
+  const title = titleFor(gallery)
   const same = state.dialogTitle === title && gallery.length === state.dialogPhotos.length && gallery.every((item, index) => item.id === state.dialogPhotos[index].id)
   if (same) return
   state.dialogPhotos = gallery
