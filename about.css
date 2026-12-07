@@ -2096,6 +2096,18 @@ body:has(.art-lightbox.open) .about-actions {
                 plain responsive grid. No pin, no motion. */
 
 .hero-stage-pin { position: relative; }
+
+/* The stage's scroll height, reserved before the script runs. On a refresh
+   the browser restores the old scroll position at once, then holds on to
+   whatever is on screen there. If the stage grew afterwards (the script sets
+   its exact height once the works are loaded), everything below would be
+   pushed down by the difference, and a refresh anywhere past the hero landed
+   in Artworks. 260vh is one screen plus the 1.6 screens of scroll both
+   pinned modes use (TUNE.revealVh + TUNE.holdVh on desktop, COMPACT.scrollVh
+   on phones): keep it in step with them. */
+@media not (prefers-reduced-motion: reduce) {
+  .hero-stage:not(.is-static):not(.is-empty) { height: 260vh; }
+}
 .hero-field,
 .hero-all:not([open]) { display: none; }
 

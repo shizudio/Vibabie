@@ -39,7 +39,8 @@ import { morphOpen } from './lightbox-morph.js'
 export const TUNE = {
   // Scroll, in viewport heights.
   revealVh: 1.0,        // scroll that takes the intro to the full field
-  holdVh: 0.6,          // pinned scroll after the reveal before the stage releases
+  holdVh: 0.6,          // revealVh + holdVh must match COMPACT.scrollVh and the
+                        // 260vh reserved for the stage in about.css          // pinned scroll after the reveal before the stage releases
 
   // The intro group. Progress runs 0 → 1 across revealVh.
   introScaleTo: 0.55,   // smallest size of the intro group
@@ -76,12 +77,18 @@ export const MOTION = {
   magnetReach: 170,     // px beyond a work's own half-size where the pull starts
   magnetPull: 0.2,      // share of the distance to the pointer a work leans across
   magnetMax: 26,        // px; the furthest a work is ever pulled
-  follow: 0.5,          // seconds; how slowly a work catches up with its target (the "drag")
+  follow: 0.5,
+  // Depth parallax: near (large) works travel faster than the field, far
+  // (small) ones slower, measured from the middle of the screen, so a work
+  // in the middle sits exactly where the layout put it. 0 turns it off;
+  // above about 0.4 near works start to crowd their neighbours.
+  parallax: 0.28,          // seconds; how slowly a work catches up with its target (the "drag")
 }
 
 // Mobile and narrow windows.
 export const COMPACT = {
-  scrollVh: 1.6,        // the whole sequence, landing to release, in screens of scroll
+  scrollVh: 1.6,        // the whole sequence, landing to release, in screens of scroll.
+                        // 1 + this is reserved as 260vh in about.css: change both
   unitDiv: 48,          // one layout unit is viewport width / this (bigger works than desktop)
   introFadeEnd: 0.2,    // the landing is gone by here
   introRise: 48,        // px it lifts as it fades
@@ -96,6 +103,7 @@ export const COMPACT = {
                         // Keep it at or above 0.5, or a tall phone sees past one copy
                         // of the endless field and works pop in at the edges.
   drift: 0,             // px of idle drift; off on phones, where it costs frames
+  parallax: 0.2,        // as MOTION.parallax, a touch less on the small screen
   dragFrom: 8,          // px a finger moves sideways before it counts as a drag
   holdMs: 350,          // ms a finger rests still before it holds the field (and
                         // can then steer in any direction, up and down included)
@@ -538,6 +546,10 @@ async function init(stage, signal) {
       p.el = tiles.get(p.work.id)
       used.add(p.el)
       p.el.classList.toggle('is-anchor', p.anchor)
+      // Its size against a standard work: below 1 is far, above 1 is near.
+      p.depth = Math.sqrt(p.w * p.h) / L.tile
+      // Near works pass over far ones if parallax ever brings them together.
+      p.el.style.zIndex = String(Math.round(p.depth * 10))
       p.el.style.opacity = ''
       if (p.late) lateTiles.push(p.el)
       p.el.hidden = false
@@ -712,6 +724,7 @@ async function init(stage, signal) {
     const k = 1 - Math.exp(-dt / MOTION.follow)
     const magnet = mode === 'steer' && pointerIn && !blocked()
     const amp = mode === 'steer' ? MOTION.drift : COMPACT.drift
+    const par = mode === 'steer' ? MOTION.parallax : COMPACT.parallax
     const put = (el, m, x, y) => {
       const v = `${x.toFixed(2)}px ${y.toFixed(2)}px`
       if (m.tv !== v) { m.tv = v; el.style.translate = v }
@@ -723,13 +736,19 @@ async function init(stage, signal) {
       const w = p.w * u * s
       const h = p.h * u * s
       const wr = wrapOf(p)
-      const cx = ox0 + (p.x * u + (p.w * u) / 2 + wr.x) * s
-      const cy = oy0 + (p.y * u + (p.h * u) / 2 + wr.y) * s
+      // Parallax, in layer px: the work's distance from the camera, scaled
+      // by how near it is. Bounded, because the nearest copy is never more
+      // than half a field away.
+      const kp = par * (p.depth - 1)
+      const px = (p.x * u + (p.w * u) / 2 + wr.x - cam.x) * kp
+      const py = (p.y * u + (p.h * u) / 2 + wr.y - cam.y) * kp
+      const cx = ox0 + (p.x * u + (p.w * u) / 2 + wr.x + px) * s
+      const cy = oy0 + (p.y * u + (p.h * u) / 2 + wr.y + py) * s
       // Off screen: nothing to see, so only keep its copy current.
       if (cx + w < -100 || cx - w > vw + 100 || cy + h < -100 || cy - h > vh + 100) {
         if (m.wx !== wr.x || m.wy !== wr.y) {
           m.wx = wr.x; m.wy = wr.y
-          put(p.el, m, wr.x + m.ox / s, wr.y + m.oy / s)
+          put(p.el, m, wr.x + px + m.ox / s, wr.y + py + m.oy / s)
         }
         continue
       }
@@ -756,7 +775,7 @@ async function init(stage, signal) {
       m.oy += (ty - m.oy) * k
       if (Math.abs(m.ox) < 0.01) m.ox = 0
       if (Math.abs(m.oy) < 0.01) m.oy = 0
-      put(p.el, m, wr.x + m.ox / s, wr.y + m.oy / s)
+      put(p.el, m, wr.x + px + m.ox / s, wr.y + py + m.oy / s)
     }
   }
 
