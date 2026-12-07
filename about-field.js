@@ -1,4 +1,5 @@
 import { getLightbox } from './about-lightbox.js'
+import { attachHold } from './about-field-hold.js'
 import { morphOpen } from './lightbox-morph.js'
 
 /**
@@ -96,9 +97,12 @@ export const COMPACT = {
                         // of the endless field and works pop in at the edges.
   drift: 0,             // px of idle drift; off on phones, where it costs frames
   dragFrom: 8,          // px a finger moves sideways before it counts as a drag
+  holdMs: 350,          // ms a finger rests still before it holds the field (and
+                        // can then steer in any direction, up and down included)
+  holdSlop: 8,          // px a finger may wander and still count as resting
   flingTau: 0.32,       // seconds; how long a flick keeps the field gliding
   flingMax: 4000,       // px/s cap on a flick
-  cue: 'Swipe sideways to explore',
+  cue: 'Hold, or swipe sideways, to explore',
 }
 
 // ── LAYOUT ────────────────────────────────────────────────────────────────
@@ -110,11 +114,18 @@ export const LAYOUT = {
   // The grid is also the wrap period on desktop: one copy of it is
   // cols x cellW wide. Keep it nearly full so the seam is not a gap.
   cols: 9,
-  rows: 8,
+  rows: 7,
   cellW: 30,            // smaller cells = tighter field; tiles keep their size
   cellH: 26,
   tile: 19,             // side of a square supporting work; others keep the same area
-  tileVary: [0.82, 1.12],
+  // Sizes, for depth: small works read as far away, large ones as near.
+  // Each tier is [share of the works, smallest scale, largest scale]. The
+  // shares should add up to 1. Wider spreads read as deeper space.
+  depth: [
+    [0.22, 0.58, 0.74],   // far
+    [0.53, 0.84, 1.08],   // middle
+    [0.25, 1.22, 1.5],    // near
+  ],
   gutter: 3,            // minimum clear space kept inside each cell
   // Where the camera starts, in cells (fractional, so 4.5 is the middle of
   // column 4). Everything below is placed relative to this point.
@@ -128,8 +139,10 @@ export const LAYOUT = {
     { id: '18', dx: -32, dy: 9, scale: 1.42 },  // green piano
     { id: '22', dx: 33, dy: -6, scale: 1.45 },  // exploding dahlia
   ],
-  // Extra cells left empty for negative space, [col, row].
-  empty: [[2, 5], [7, 1], [6, 5], [1, 2]],
+  // Cells left empty on purpose, [col, row]. Leftover cells (more cells than
+  // works) are spread through the field by placeWorks, one per spot, never
+  // in a clump, so this can stay empty.
+  empty: [],
 }
 
 // The phone layout: no hole for the intro (it fades rather than shrinks), and
@@ -137,18 +150,20 @@ export const LAYOUT = {
 export const LAYOUT_COMPACT = {
   ...LAYOUT,
   // Taller than wide, so one copy of the endless field is taller than what a
-  // phone sees at the final zoom (see COMPACT.scaleTo).
-  cols: 8,
+  // phone sees at the final zoom (see COMPACT.scaleTo). 63 cells for 59
+  // works: the field is full, with a few single gaps for air.
+  cols: 7,
   rows: 9,
-  home: [4, 4.5],
+  home: [3.5, 4.5],
   cellW: 27,            // tighter than desktop: a phone shows far fewer works at once
   cellH: 27,
   gutter: 3,
-  tileVary: [0.86, 1.16],
   clear: [0, 0],
+  // Centred on cells (a whole cell above and below home), so each anchor
+  // takes one cell instead of straddling four.
   anchors: [
-    { id: '18', dx: 0, dy: -15, scale: 1.3 },
-    { id: '22', dx: 0, dy: 16, scale: 1.2 },
+    { id: '18', dx: 0, dy: -27, scale: 1.3 },
+    { id: '22', dx: 0, dy: 27, scale: 1.2 },
   ],
 }
 
@@ -171,6 +186,74 @@ function rng(seed) {
   }
 }
 
+/**
+ * Keep works from touching. Near (large) works are bigger than their cells,
+ * so neighbours are pushed apart, a little at a time and half each, until
+ * every pair keeps at least a gutter between them. Anchors never move. The
+ * field repeats, so a work at one edge is measured against the works at the
+ * opposite edge too. Whatever still touches after that is shrunk to fit.
+ */
+function space(placed, L, clearBox) {
+  const PW = L.cols * L.cellW
+  const PH = L.rows * L.cellH
+  const g = L.gutter
+  // The clear space under the intro is a fixed obstacle for every work
+  // except the late ones that are meant to sit in it.
+  const fixed = clearBox ? [{ ...clearBox, anchor: true, clear: true }] : []
+  const overlap = (a, b) => {
+    let dx = b.x + b.w / 2 - (a.x + a.w / 2)
+    let dy = b.y + b.h / 2 - (a.y + a.h / 2)
+    dx -= Math.round(dx / PW) * PW
+    dy -= Math.round(dy / PH) * PH
+    return { dx, dy, ox: (a.w + b.w) / 2 + g - Math.abs(dx), oy: (a.h + b.h) / 2 + g - Math.abs(dy) }
+  }
+  const pairs = function* () {
+    const all = [...placed, ...fixed]
+    for (let i = 0; i < all.length; i++) {
+      for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j]
+        if (a.anchor && b.anchor) continue
+        if ((a.clear && b.late) || (b.clear && a.late)) continue
+        yield [a, b]
+      }
+    }
+  }
+  for (let it = 0; it < 60; it++) {
+    let moved = false
+    for (const [a, b] of pairs()) {
+      const { dx, dy, ox, oy } = overlap(a, b)
+      if (ox <= 0 || oy <= 0) continue
+      moved = true
+      // Who gives way: a fixed one never, otherwise both, half each.
+      const ka = a.anchor ? 0 : b.anchor ? 1 : 0.5
+      const step = 0.6
+      if (ox < oy) {
+        const sx = Math.sign(dx) || 1
+        a.x -= sx * ox * ka * step
+        b.x += sx * ox * (1 - ka) * step
+      } else {
+        const sy = Math.sign(dy) || 1
+        a.y -= sy * oy * ka * step
+        b.y += sy * oy * (1 - ka) * step
+      }
+    }
+    if (!moved) return
+  }
+  for (let it = 0; it < 30; it++) {
+    let shrunk = false
+    for (const [a, b] of pairs()) {
+      const { ox, oy } = overlap(a, b)
+      if (ox <= 0 || oy <= 0) continue
+      const v = a.anchor ? b : b.anchor ? a : a.w * a.h > b.w * b.h ? a : b
+      const cx = v.x + v.w / 2, cy = v.y + v.h / 2
+      v.w *= 0.95; v.h *= 0.95
+      v.x = cx - v.w / 2; v.y = cy - v.h / 2
+      shrunk = true
+    }
+    if (!shrunk) return
+  }
+}
+
 /** Place every work in layout units. Pure, so it is easy to reason about. */
 export function placeWorks(works, L = LAYOUT) {
   const rand = rng(L.seed)
@@ -184,12 +267,23 @@ export function placeWorks(works, L = LAYOUT) {
     return { tw: Math.sqrt(area * a), th: Math.sqrt(area / a) }
   }
 
+  // A scale from the depth tiers: pick a tier by its share, then a size in it.
+  const depthScale = () => {
+    let r = rand()
+    for (const [share, lo, hi] of L.depth) {
+      if (r < share) return lerp(lo, hi, rand())
+      r -= share
+    }
+    const [, lo, hi] = L.depth[L.depth.length - 1]
+    return lerp(lo, hi, rand())
+  }
+
   const hx = L.home[0] * L.cellW
   const hy = L.home[1] * L.cellH
   const blocks = []
-  if (L.clear[0] > 0 && L.clear[1] > 0) {
-    blocks.push({ x: hx - L.clear[0] / 2, y: hy - L.clear[1] / 2, w: L.clear[0], h: L.clear[1] })
-  }
+  const clearBox = L.clear[0] > 0 && L.clear[1] > 0
+    ? { x: hx - L.clear[0] / 2, y: hy - L.clear[1] / 2, w: L.clear[0], h: L.clear[1] }
+    : null
 
   for (const an of L.anchors) {
     const w = byId.get(an.id)
@@ -200,13 +294,24 @@ export function placeWorks(works, L = LAYOUT) {
     placed.push({ work: w, ...box, anchor: true })
   }
 
-  // Any cell the clear space or an anchor reaches into is not used.
-  const hits = (c, r) => blocks.some((b) =>
-    b.x < (c + 1) * L.cellW && b.x + b.w > c * L.cellW &&
-    b.y < (r + 1) * L.cellH && b.y + b.h > r * L.cellH)
+  // Any cell the clear space or an anchor reaches well into is not used. A
+  // slight spill (an anchor a little wider than its cell) does not cost the
+  // neighbour its cell: the neighbour's work is nudged clear instead, below.
+  const spill = L.gutter * 2
+  const hit = (b, c, r) =>
+    Math.min(b.x + b.w, (c + 1) * L.cellW) - Math.max(b.x, c * L.cellW) > spill &&
+    Math.min(b.y + b.h, (r + 1) * L.cellH) - Math.max(b.y, r * L.cellH) > spill
+  // Cells under the clear space get works that arrive late: they stay
+  // hidden while the intro is over them and fade in as it leaves, so the
+  // middle of the field is never a hole once steering starts.
+  const late = []
   for (let r = 0; r < L.rows; r++) {
-    for (let c = 0; c < L.cols; c++) if (hits(c, r)) taken.add(`${c},${r}`)
+    for (let c = 0; c < L.cols; c++) {
+      if (blocks.some((b) => hit(b, c, r))) taken.add(`${c},${r}`)
+      else if (clearBox && hit(clearBox, c, r) && !taken.has(`${c},${r}`)) late.push(`${c},${r}`)
+    }
   }
+  for (const k of late) taken.add(k)
 
   const anchorIds = new Set(L.anchors.map((a) => a.id))
   const rest = works.filter((w) => !anchorIds.has(w.id))
@@ -217,29 +322,68 @@ export function placeWorks(works, L = LAYOUT) {
     ;[rest[i], rest[j]] = [rest[j], rest[i]]
   }
 
-  // Cells nearest home fill first, so if there are fewer works than cells,
-  // the gaps fall at the outside rather than in the middle.
-  const mc = L.home[0] - 0.5
-  const mr = L.home[1] - 0.5
-  const cells = []
+  // More cells than works leaves some empty. The field repeats endlessly, so
+  // there is no outside to push them to: the outer ring is the seam, and
+  // gaps gathered there read as one big hole. Instead they are spread out,
+  // each one away from any other gap (wrapping round the seam), so the
+  // field reads as evenly full with a little air.
+  const free = []
   for (let r = 0; r < L.rows; r++) {
     for (let c = 0; c < L.cols; c++) {
-      if (!taken.has(`${c},${r}`)) cells.push([c, r])
+      if (!taken.has(`${c},${r}`)) free.push([c, r])
     }
   }
-  cells.sort((a, b) => Math.hypot(a[0] - mc, (a[1] - mr) * 1.3) - Math.hypot(b[0] - mc, (b[1] - mr) * 1.3))
+  for (let i = free.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[free[i], free[j]] = [free[j], free[i]]
+  }
+  const gaps = new Set([...taken].filter((k) => !late.includes(k)))
+  const nearGap = (c, r) => {
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const k = `${(c + dc + L.cols) % L.cols},${(r + dr + L.rows) % L.rows}`
+        if ((dc || dr) && gaps.has(k)) return true
+      }
+    }
+    return false
+  }
+  let spare = free.length + late.length - (works.length - placed.length)
+  for (const pass of [true, false]) {
+    for (const [c, r] of free) {
+      if (spare <= 0) break
+      const k = `${c},${r}`
+      if (gaps.has(k) || (pass && nearGap(c, r))) continue
+      gaps.add(k)
+      spare--
+    }
+  }
+  const cells = [
+    ...late.map((k) => k.split(',').map(Number)),
+    ...free.filter(([c, r]) => !gaps.has(`${c},${r}`)),
+  ]
 
   rest.forEach((w, i) => {
     const cell = cells[i]
     if (!cell) return
     const [c, r] = cell
-    const { tw, th } = sizeFor(w, lerp(L.tileVary[0], L.tileVary[1], rand()))
+    const { tw, th } = sizeFor(w, depthScale())
     const jx = Math.max(0, (L.cellW - tw - L.gutter) / 2)
     const jy = Math.max(0, (L.cellH - th - L.gutter) / 2)
-    const cx = (c + 0.5) * L.cellW + (rand() * 2 - 1) * jx
-    const cy = (r + 0.5) * L.cellH + (rand() * 2 - 1) * jy
-    placed.push({ work: w, x: cx - tw / 2, y: cy - th / 2, w: tw, h: th, anchor: false })
+    let cx = (c + 0.5) * L.cellW + (rand() * 2 - 1) * jx
+    let cy = (r + 0.5) * L.cellH + (rand() * 2 - 1) * jy
+    // Nudge clear of an anchor that spills into this cell, along whichever
+    // axis needs the smaller move.
+    for (const b of blocks) {
+      const ox = Math.min(cx + tw / 2, b.x + b.w) - Math.max(cx - tw / 2, b.x) + L.gutter
+      const oy = Math.min(cy + th / 2, b.y + b.h) - Math.max(cy - th / 2, b.y) + L.gutter
+      if (ox <= L.gutter || oy <= L.gutter) continue
+      if (ox < oy) cx += cx < b.x + b.w / 2 ? -ox : ox
+      else cy += cy < b.y + b.h / 2 ? -oy : oy
+    }
+    placed.push({ work: w, x: cx - tw / 2, y: cy - th / 2, w: tw, h: th, anchor: false, late: i < late.length })
   })
+
+  space(placed, L, clearBox)
 
   return placed
 }
@@ -286,6 +430,7 @@ async function init(stage, signal) {
 
   const tiles = new Map() // work id -> field tile
   let placed = []
+  let lateTiles = []   // works under the intro, which fade in as it leaves
 
   // ── shared opener ──
   const openWork = (work, img, trigger) => {
@@ -386,12 +531,15 @@ async function init(stage, signal) {
     const L = mode === 'compact' ? LAYOUT_COMPACT : LAYOUT
     u = mode === 'compact' ? vw / COMPACT.unitDiv : Math.min(vw / 100, vh / 62.5)
     placed = placeWorks(works, L)
+    lateTiles = []
     const used = new Set()
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
     for (const p of placed) {
       p.el = tiles.get(p.work.id)
       used.add(p.el)
       p.el.classList.toggle('is-anchor', p.anchor)
+      p.el.style.opacity = ''
+      if (p.late) lateTiles.push(p.el)
       p.el.hidden = false
       const s = p.el.style
       s.left = `${p.x * u}px`
@@ -489,6 +637,8 @@ async function init(stage, signal) {
     const fo = smooth(ramp(p, TUNE.fieldFadeStart, TUNE.fieldFadeEnd))
     revealScale = lerp(TUNE.fieldScaleFrom, 1, smooth(p))
     field.style.opacity = fo.toFixed(3)
+    const lo = smooth(ramp(p, TUNE.introFadeEnd - 0.08, TUNE.handoff + 0.06)).toFixed(3)
+    for (const el of lateTiles) el.style.opacity = lo
     applyCamera()
 
     // One of the two is interactive at any moment, never both.
@@ -716,7 +866,7 @@ async function init(stage, signal) {
   // work. A gesture that starts sideways is left to the page, and from then
   // on it moves the field freely, up and down included, until the finger
   // lifts. No touch listeners and nothing prevented: pointer events only.
-  const drag = { on: false, id: null, x: 0, y: 0, sx: 0, sy: 0, t: 0, vx: 0, vy: 0 }
+  const drag = { on: false, held: false, id: null, x: 0, y: 0, sx: 0, sy: 0, t: 0, vx: 0, vy: 0 }
   let swallowClick = false
   on(field, 'pointerdown', (e) => {
     if (mode !== 'compact' || field.inert || e.button > 0) return
@@ -730,7 +880,7 @@ async function init(stage, signal) {
     tween = null
   })
   on(field, 'pointermove', (e) => {
-    if (mode !== 'compact' || e.pointerId !== drag.id) return
+    if (mode !== 'compact' || e.pointerId !== drag.id || drag.held) return
     if (!drag.on) {
       const dx = e.clientX - drag.sx
       const dy = e.clientY - drag.sy
@@ -741,42 +891,76 @@ async function init(stage, signal) {
       stage.classList.add('is-dragging', 'is-cued')
       try { field.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
     }
-    const dt = Math.max(1, e.timeStamp - drag.t) / 1000
-    const dx = e.clientX - drag.x
-    const dy = e.clientY - drag.y
+    panTo(e.clientX, e.clientY, e.timeStamp)
+  }, { passive: true })
+  // The field follows the finger, both axes, at the current zoom.
+  const panTo = (x, y, at) => {
+    const dt = Math.max(1, at - drag.t) / 1000
+    const dx = x - drag.x
+    const dy = y - drag.y
     const s = revealScale
     cam.x -= dx / s
     cam.y -= dy / s
     // Smoothed finger speed, in field px/s, for the fling.
     drag.vx = 0.7 * (-dx / s / dt) + 0.3 * drag.vx
     drag.vy = 0.7 * (-dy / s / dt) + 0.3 * drag.vy
-    drag.x = e.clientX
-    drag.y = e.clientY
-    drag.t = e.timeStamp
+    drag.x = x
+    drag.y = y
+    drag.t = at
     applyCamera()
     kick()
-  }, { passive: true })
-  const endDrag = (e, fling) => {
-    if (e.pointerId !== drag.id) return
+  }
+  const release = (fling, at) => {
     if (drag.on) {
       swallowClick = true
       setTimeout(() => { swallowClick = false }, 0)
       // A finger that stopped before lifting does not fling.
-      if (fling && e.timeStamp - drag.t < 90) {
+      if (fling && at - drag.t < 90) {
         const v = Math.hypot(drag.vx, drag.vy)
         const k = v > COMPACT.flingMax ? COMPACT.flingMax / v : 1
         vel.x = drag.vx * k
         vel.y = drag.vy * k
       }
-      stage.classList.remove('is-dragging')
+      stage.classList.remove('is-dragging', 'is-holding')
       camMoved = true
       kick()
     }
     drag.on = false
+    drag.held = false
     drag.id = null
+  }
+  const endDrag = (e, fling) => {
+    // A held finger is ended by its touch, in about-field-hold.js.
+    if (e.pointerId !== drag.id || drag.held) return
+    release(fling, e.timeStamp)
   }
   on(field, 'pointerup', (e) => endDrag(e, true))
   on(field, 'pointercancel', (e) => endDrag(e, false))
+
+  // Press and hold: a finger that rests still takes hold of the field and can
+  // then steer it any way, up and down included. A quick swipe up or down is
+  // still the page scrolling. The scroll blocking this needs is the one
+  // exception to the house rule, and lives only in about-field-hold.js.
+  attachHold(field, {
+    delay: COMPACT.holdMs,
+    slop: COMPACT.holdSlop,
+    signal,
+    canStart: () => mode === 'compact' && !field.inert && !drag.on,
+    onStart: (x, y) => {
+      drag.on = true
+      drag.held = true
+      drag.x = x
+      drag.y = y
+      drag.t = performance.now()
+      drag.vx = drag.vy = 0
+      vel.x = vel.y = 0
+      tween = null
+      stage.classList.add('is-holding', 'is-dragging', 'is-cued')
+      navigator.vibrate?.(8)
+    },
+    onMove: (x, y, at) => panTo(x, y, at),
+    onEnd: (fling, at) => release(fling, at),
+  })
   // The tap that ends a drag is not a click on the work under it.
   on(field, 'click', (e) => { if (swallowClick) { e.stopPropagation(); e.preventDefault() } }, { capture: true })
 

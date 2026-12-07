@@ -2246,6 +2246,12 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
   user-select: none;
 }
 .hero-stage.is-compact.is-dragging .hero-work { cursor: grabbing; }
+/* No image menu or text loupe on a long press: the press is the hold. */
+.hero-stage.is-compact .hero-work,
+.hero-stage.is-compact .hero-work img { -webkit-touch-callout: none; }
+/* The hold is felt: the field gives slightly under the finger. */
+.hero-stage.is-compact .hero-field-view { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.hero-stage.is-compact.is-holding .hero-field-view { transform: scale(0.985); }
 
 .hero-stage.is-handed.is-compact .hero-stage-intro .portrait-frame,
 .hero-stage.is-handed.is-compact .hero-stage-intro .about-deck { pointer-events: none; }

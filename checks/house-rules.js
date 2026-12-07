@@ -26,8 +26,11 @@ export const MESSAGES = {
   index: 'public/field-notes-data/index.json is generated. It stays gitignored. The check is checks/house-rules.js.',
 }
 
-/** Files that already hijack a gesture. New files are rejected. */
-export const SCROLL_HIJACK_ALLOW = ['art.js', 'photodump.js', 'photodump-gesture.js']
+/** Files that already hijack a gesture. New files are rejected.
+ *  about-field-hold.js: Shina's call (2026-12-07). Blocks scroll only after a
+ *  finger has rested still on the About field, for that touch only; see its
+ *  header. Keep any other touch handling out of it. */
+export const SCROLL_HIJACK_ALLOW = ['art.js', 'photodump.js', 'photodump-gesture.js', 'about-field-hold.js']
 
 const SKIP_DIRS = new Set([
   'node_modules', 'dist', '.git', 'design', 'client-handoff', 'checks', 'tests', 'docs', '.claude',
