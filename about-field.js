@@ -13,7 +13,9 @@ import { morphOpen } from './lightbox-morph.js'
  *   so it reads as pulling back into a larger room. The mapping is direct, so
  *   scrolling up replays it backwards. Once the reveal is complete the pointer
  *   steers the camera: near an edge the view drifts that way, the centre is a
- *   dead zone. Works near the pointer lean towards it, as if magnetised.
+ *   dead zone. The field wraps in both directions, so steering never runs
+ *   out: past the last work the first ones come round again. Works near the
+ *   pointer lean towards it, as if magnetised.
  *
  * COMPACT (touch, or a mouse on a narrow window; no reduced motion)
  *   The same pin, for exactly COMPACT.scrollVh screens of scroll. The landing
@@ -57,8 +59,9 @@ export const TUNE = {
   hoverDamp: 0.3,       // speed multiplier while the pointer is over a work
   startTau: 0.16,       // seconds; how gently motion builds
   stopTau: 0.08,        // seconds; how quickly it settles when the pointer returns
-  softZone: 0.3,        // fraction of the viewport over which speed fades at the field's edge
-  margin: 0.1,          // empty paper allowed beyond the outermost works, in viewports
+  endless: true,        // the field wraps on desktop; false restores soft edges (softZone, margin)
+  softZone: 0.3,        // with endless off: fraction of the viewport over which speed fades at the field's edge
+  margin: 0.1,          // with endless off: empty paper allowed beyond the outermost works, in viewports
   keyStep: 0.32,        // arrow-key pan, in viewports
   cueHideAfter: 1.2,    // seconds of steering before the cue fades
 }
@@ -95,7 +98,9 @@ export const COMPACT = {
 // composition holds its proportions on any screen.
 export const LAYOUT = {
   seed: 11,
-  cols: 10,
+  // The grid is also the wrap period on desktop: one copy of it is
+  // cols x cellW wide. Keep it nearly full so the seam is not a gap.
+  cols: 9,
   rows: 8,
   cellW: 30,            // smaller cells = tighter field; tiles keep their size
   cellH: 26,
@@ -334,6 +339,7 @@ async function init(stage, signal) {
   let mode = 'static'      // 'steer' | 'compact' | 'static'
   let vw = 0, vh = 0, u = 1
   let bounds = { x0: 0, x1: 0, y0: 0, y1: 0 }
+  const period = { x: 0, y: 0 } // wrap period in layer px; 0 = no wrap
   const cam = { x: 0, y: 0 }
   const home = { x: 0, y: 0 }
   let progress = 0
@@ -385,6 +391,10 @@ async function init(stage, signal) {
     bounds = { x0: x0 - mx + vw / 2, x1: x1 + mx - vw / 2, y0: y0 - my + vh / 2, y1: y1 + my - vh / 2 }
     if (bounds.x0 > bounds.x1) bounds.x0 = bounds.x1 = (x0 + x1) / 2
     if (bounds.y0 > bounds.y1) bounds.y0 = bounds.y1 = (y0 + y1) / 2
+    const wraps = mode === 'steer' && TUNE.endless
+    period.x = wraps ? L.cols * L.cellW * u : 0
+    period.y = wraps ? L.rows * L.cellH * u : 0
+    if (wraps) bounds = { x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity }
     home.x = L.home[0] * L.cellW * u
     home.y = L.home[1] * L.cellH * u
     const scroll = mode === 'compact' ? COMPACT.scrollVh : TUNE.revealVh + TUNE.holdVh
@@ -485,6 +495,23 @@ async function init(stage, signal) {
     return v
   }
 
+  // Which copy of a work to show: the one nearest the camera. Returned as a
+  // shift in layer px, added to the work's own place in the grid.
+  const wrapOf = (p, at = cam) => {
+    if (!period.x) return { x: 0, y: 0 }
+    const cx = (p.x + p.w / 2) * u
+    const cy = (p.y + p.h / 2) * u
+    return {
+      x: Math.round((at.x - cx) / period.x) * period.x,
+      y: Math.round((at.y - cy) / period.y) * period.y,
+    }
+  }
+  // A work's centre in layer px, in the copy nearest the camera.
+  const centreOf = (p, at = cam) => {
+    const w = wrapOf(p, at)
+    return { x: (p.x + p.w / 2) * u + w.x, y: (p.y + p.h / 2) * u + w.y }
+  }
+
   // Drift and magnetic pull. Offsets are kept in screen px and written with
   // the `translate` property, which composes with nothing else on the tile.
   const microMotion = (now, dt) => {
@@ -498,10 +525,18 @@ async function init(stage, signal) {
       const m = p.el.__m
       const w = p.w * u * s
       const h = p.h * u * s
-      const cx = ox0 + (p.x * u + (p.w * u) / 2) * s
-      const cy = oy0 + (p.y * u + (p.h * u) / 2) * s
-      // Off screen: nothing to see, so nothing to compute.
-      if (cx + w < -100 || cx - w > vw + 100 || cy + h < -100 || cy - h > vh + 100) continue
+      const wr = wrapOf(p)
+      const cx = ox0 + (p.x * u + (p.w * u) / 2 + wr.x) * s
+      const cy = oy0 + (p.y * u + (p.h * u) / 2 + wr.y) * s
+      // Off screen: nothing to see, so only keep its copy current.
+      if (cx + w < -100 || cx - w > vw + 100 || cy + h < -100 || cy - h > vh + 100) {
+        if (m.wx !== wr.x || m.wy !== wr.y) {
+          m.wx = wr.x; m.wy = wr.y
+          p.el.style.translate = `${(wr.x + m.ox / s).toFixed(2)}px ${(wr.y + m.oy / s).toFixed(2)}px`
+        }
+        continue
+      }
+      m.wx = wr.x; m.wy = wr.y
 
       const a = t * MOTION.driftSpeed * m.sp + m.ph
       let tx = MOTION.drift * Math.sin(a)
@@ -522,7 +557,7 @@ async function init(stage, signal) {
 
       m.ox += (tx - m.ox) * k
       m.oy += (ty - m.oy) * k
-      p.el.style.translate = `${(m.ox / s).toFixed(2)}px ${(m.oy / s).toFixed(2)}px`
+      p.el.style.translate = `${(wr.x + m.ox / s).toFixed(2)}px ${(wr.y + m.oy / s).toFixed(2)}px`
     }
   }
 
@@ -585,8 +620,9 @@ async function init(stage, signal) {
   }
   const jumpTo = (p) => {
     if (mode !== 'steer') return
-    cam.x = clamp((p.x + p.w / 2) * u, bounds.x0, bounds.x1)
-    cam.y = clamp((p.y + p.h / 2) * u, bounds.y0, bounds.y1)
+    const c = centreOf(p)
+    cam.x = clamp(c.x, bounds.x0, bounds.x1)
+    cam.y = clamp(c.y, bounds.y0, bounds.y1)
     tween = null
     vel.x = vel.y = 0
     applyCamera()
@@ -598,7 +634,8 @@ async function init(stage, signal) {
   const nearest = () => {
     let best = null, bd = Infinity
     for (const p of placed) {
-      const d = Math.hypot((p.x + p.w / 2) * u - cam.x, (p.y + p.h / 2) * u - cam.y)
+      const c = centreOf(p)
+      const d = Math.hypot(c.x - cam.x, c.y - cam.y)
       if (d < bd) { bd = d; best = p }
     }
     return best
@@ -637,7 +674,16 @@ async function init(stage, signal) {
     stage.classList.toggle('is-paused', paused)
     kick()
   })
-  on(recenterBtn, 'click', () => glideTo(home.x, home.y))
+  // Home, in whichever copy of the field is nearest, so Recenter never
+  // travels further than half a field.
+  const nearestHome = () => {
+    if (!period.x) return home
+    return {
+      x: home.x + Math.round((cam.x - home.x) / period.x) * period.x,
+      y: home.y + Math.round((cam.y - home.y) / period.y) * period.y,
+    }
+  }
+  on(recenterBtn, 'click', () => { const h = nearestHome(); glideTo(h.x, h.y) })
   on(allBtn, 'click', () => { fillGrid(dialogGrid, true); dialog.showModal() })
   on(dialogClose, 'click', () => dialog.close())
   on(dialog, 'click', (e) => { if (e.target === dialog) dialog.close() })
@@ -654,7 +700,8 @@ async function init(stage, signal) {
       glideTo(base.x + k[0] * TUNE.keyStep * vw, base.y + k[1] * TUNE.keyStep * vh, 380)
     } else if (e.key === 'Home') {
       e.preventDefault()
-      glideTo(home.x, home.y)
+      const h = nearestHome()
+      glideTo(h.x, h.y)
     }
   })
   // A work that takes focus is brought fully into view.
@@ -664,7 +711,7 @@ async function init(stage, signal) {
     if (!p || tween) return
     const r = p.el.getBoundingClientRect()
     const pad = 48
-    if (r.left < pad || r.top < 80 || r.right > vw - pad || r.bottom > vh - 96) glideTo((p.x + p.w / 2) * u, (p.y + p.h / 2) * u)
+    if (r.left < pad || r.top < 80 || r.right > vw - pad || r.bottom > vh - 96) { const c = centreOf(p); glideTo(c.x, c.y) }
   })
 
   // ── mode ──

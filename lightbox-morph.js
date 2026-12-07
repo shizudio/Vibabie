@@ -31,6 +31,13 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 // The card this lightbox was opened from, so dismissing can return to it.
 let origin = null
+// Where that card was on screen when it was clicked. Opening the lightbox
+// locks the page (body goes position: fixed), and that moves anything inside a
+// sticky pin, like the About hero's artwork field, out of place until the lock
+// is released. So the card is measured once, before the lock, and the flight
+// home lands on that box. Nothing behind the overlay can scroll meanwhile, so
+// it is still where the card will be when the lock lifts.
+let originRect = null
 // The single in-flight clone, if any. Kept so it can always be cancelled.
 let flight = null
 
@@ -104,9 +111,11 @@ function fly(src, from, to, radiusFrom, radiusTo, onDone) {
  */
 export function morphOpen(thumbImg, doOpen) {
   origin = thumbImg || null
+  // Measure before opening: see originRect above.
+  const from = thumbImg ? thumbImg.getBoundingClientRect() : null
+  originRect = from && from.width ? from : null
   doOpen()
 
-  const from = thumbImg ? thumbImg.getBoundingClientRect() : null
   if (reduced() || !from || !from.width) return
 
   const overlay = overlayEl()
@@ -160,7 +169,7 @@ function interceptClose(e, trigger) {
   if (!lbImg || !origin || !origin.isConnected || reduced()) return
 
   const from = lbImg.getBoundingClientRect()
-  const to = origin.getBoundingClientRect()
+  const to = originRect || origin.getBoundingClientRect()
   // If the card has scrolled out of view there is no "spot" to return to —
   // let the plain fade handle it rather than flying at something off-screen.
   if (!from.width || !to.width || !visible(to)) return
@@ -180,6 +189,7 @@ function interceptClose(e, trigger) {
   })
 
   origin = null
+  originRect = null
 
   // Now let the real close run, so the backdrop fades during the flight.
   const pass = new MouseEvent('click', { bubbles: true })
