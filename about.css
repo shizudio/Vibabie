@@ -2203,12 +2203,12 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
 
 .hero-stage.is-handed.is-steer .hero-stage-intro .about-intro { pointer-events: none; }
 
-/* Steering starts while the intro is still fading out. From the handoff the
-   fading intro drops behind the works, so they pass over its ghost instead
-   of sliding under it. */
+/* From the handoff, where steering starts, the intro is gone entirely: it has
+   finished fading by then (TUNE.introFadeEnd), and visibility: hidden makes
+   sure no translucent trace of it is ever left over the field. */
 .hero-stage.is-steer .hero-field { z-index: 1; }
 .hero-stage.is-steer .hero-stage-intro { z-index: 2; }
-.hero-stage.is-handed.is-steer .hero-stage-intro { z-index: 0; }
+.hero-stage.is-handed.is-steer .hero-stage-intro { z-index: 0; visibility: hidden; }
 
 /* Compact: the landing stays exactly where it was, then fades and lifts.
    Faded piece by piece, not as a group, because the action bar in the group

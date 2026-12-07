@@ -42,9 +42,10 @@ export const TUNE = {
 
   // The intro group. Progress runs 0 → 1 across revealVh.
   introScaleTo: 0.55,   // smallest size of the intro group
-  introScaleEnd: 0.72,  // progress at which it reaches that size
-  introFadeStart: 0.45, // progress where it starts to fade
-  introFadeEnd: 0.82,   // ... and is gone
+  introScaleEnd: 0.6,   // progress at which it reaches that size
+  introFadeStart: 0.3,  // progress where it starts to fade
+  introFadeEnd: 0.58,   // ... and is gone. Keep this at or before handoff: steering
+                        // starts there, and no trace of the intro may remain over the field.
   handoff: 0.6,         // progress where the intro goes inert and the field takes focus
 
   // The field.
@@ -447,7 +448,8 @@ async function init(stage, signal) {
     const p = progress
 
     const s = lerp(1, TUNE.introScaleTo, smooth(ramp(p, 0, TUNE.introScaleEnd)))
-    const o = 1 - smooth(ramp(p, TUNE.introFadeStart, TUNE.introFadeEnd))
+    const fadeEnd = Math.min(TUNE.introFadeEnd, TUNE.handoff)
+    const o = 1 - smooth(ramp(p, Math.min(TUNE.introFadeStart, fadeEnd - 0.01), fadeEnd))
     introWrap.style.transform = s === 1 ? '' : `scale(${s.toFixed(4)})`
     introWrap.style.opacity = o === 1 ? '' : o.toFixed(3)
 
