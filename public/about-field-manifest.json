@@ -1,0 +1,476 @@
+{
+  "works": [
+    {
+      "id": "01",
+      "src": "Midjourney/field/01.webp",
+      "full": "Midjourney/field/01-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Two goldfish, single-colour etching"
+    },
+    {
+      "id": "02",
+      "src": "Midjourney/field/02.webp",
+      "full": "Midjourney/field/02-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Three glass keys floating"
+    },
+    {
+      "id": "03",
+      "src": "Midjourney/field/03.webp",
+      "full": "Midjourney/field/03-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Lavender bell-shaped bloom"
+    },
+    {
+      "id": "04",
+      "src": "Midjourney/field/04.webp",
+      "full": "Midjourney/field/04-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Pale coral bloom on black"
+    },
+    {
+      "id": "05",
+      "src": "Midjourney/field/05.webp",
+      "full": "Midjourney/field/05-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Terracotta bell on blue"
+    },
+    {
+      "id": "06",
+      "src": "Midjourney/field/06.webp",
+      "full": "Midjourney/field/06-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Soft dimensional geometry, orange arc"
+    },
+    {
+      "id": "07",
+      "src": "Midjourney/field/07.webp",
+      "full": "Midjourney/field/07-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Soft dimensional geometry, prism of light"
+    },
+    {
+      "id": "08",
+      "src": "Midjourney/field/08.webp",
+      "full": "Midjourney/field/08-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Model in a cobalt puffer jacket"
+    },
+    {
+      "id": "09",
+      "src": "Midjourney/field/09.webp",
+      "full": "Midjourney/field/09-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Model wrapped in a cobalt puffer"
+    },
+    {
+      "id": "10",
+      "src": "Midjourney/field/10.webp",
+      "full": "Midjourney/field/10-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Model holding an embroidered nylon bag"
+    },
+    {
+      "id": "11",
+      "src": "Midjourney/field/11.webp",
+      "full": "Midjourney/field/11-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Embroidered blue puff bag"
+    },
+    {
+      "id": "12",
+      "src": "Midjourney/field/12.webp",
+      "full": "Midjourney/field/12-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Model in a lavender jacket among flowers"
+    },
+    {
+      "id": "13",
+      "src": "Midjourney/field/13.webp",
+      "full": "Midjourney/field/13-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Woman in a lavender jacket among clematis"
+    },
+    {
+      "id": "14",
+      "src": "Midjourney/field/14.webp",
+      "full": "Midjourney/field/14-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Illustrated portrait with red eyeliner"
+    },
+    {
+      "id": "15",
+      "src": "Midjourney/field/15.webp",
+      "full": "Midjourney/field/15-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Crayon-textured face with a dried flower"
+    },
+    {
+      "id": "16",
+      "src": "Midjourney/field/16.webp",
+      "full": "Midjourney/field/16-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Musician in a floral print shirt"
+    },
+    {
+      "id": "17",
+      "src": "Midjourney/field/17.webp",
+      "full": "Midjourney/field/17-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Guitarist in orange shades"
+    },
+    {
+      "id": "18",
+      "src": "Midjourney/field/18.webp",
+      "full": "Midjourney/field/18-full.webp",
+      "w": 1296,
+      "h": 928,
+      "title": "Green piano in a meadow under blue sky"
+    },
+    {
+      "id": "19",
+      "src": "Midjourney/field/19.webp",
+      "full": "Midjourney/field/19-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Vinyl record with a painted sky"
+    },
+    {
+      "id": "20",
+      "src": "Midjourney/field/20.webp",
+      "full": "Midjourney/field/20-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Portrait in green and orange light"
+    },
+    {
+      "id": "21",
+      "src": "Midjourney/field/21.webp",
+      "full": "Midjourney/field/21-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Profile with an orange visor"
+    },
+    {
+      "id": "22",
+      "src": "Midjourney/field/22.webp",
+      "full": "Midjourney/field/22-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Exploding dahlia"
+    },
+    {
+      "id": "23",
+      "src": "Midjourney/field/23.webp",
+      "full": "Midjourney/field/23-full.webp",
+      "w": 896,
+      "h": 1344,
+      "title": "Glittered cloud in a rainbow sky"
+    },
+    {
+      "id": "24",
+      "src": "Midjourney/field/24.webp",
+      "full": "Midjourney/field/24-full.webp",
+      "w": 1536,
+      "h": 768,
+      "title": "Glittered cloud at dawn"
+    },
+    {
+      "id": "25",
+      "src": "Midjourney/field/25.webp",
+      "full": "Midjourney/field/25-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Goat, single-colour etching"
+    },
+    {
+      "id": "26",
+      "src": "Midjourney/field/26.webp",
+      "full": "Midjourney/field/26-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Hiker among pines"
+    },
+    {
+      "id": "27",
+      "src": "Midjourney/field/27.webp",
+      "full": "Midjourney/field/27-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Hiker in a floral tee"
+    },
+    {
+      "id": "28",
+      "src": "Midjourney/field/28.webp",
+      "full": "Midjourney/field/28-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Hiker in a floral tee among wildflowers"
+    },
+    {
+      "id": "29",
+      "src": "Midjourney/field/29.webp",
+      "full": "Midjourney/field/29-full.webp",
+      "w": 896,
+      "h": 1344,
+      "title": "Two figures beneath a rainbow cloud"
+    },
+    {
+      "id": "30",
+      "src": "Midjourney/field/30.webp",
+      "full": "Midjourney/field/30-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Girl with flowers"
+    },
+    {
+      "id": "31",
+      "src": "Midjourney/field/31.webp",
+      "full": "Midjourney/field/31-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Girl with flowers, close"
+    },
+    {
+      "id": "32",
+      "src": "Midjourney/field/32.webp",
+      "full": "Midjourney/field/32-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Girl with flowers, painted"
+    },
+    {
+      "id": "33",
+      "src": "Midjourney/field/33.webp",
+      "full": "Midjourney/field/33-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Hiker's pack with a bouquet"
+    },
+    {
+      "id": "34",
+      "src": "Midjourney/field/34.webp",
+      "full": "Midjourney/field/34-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Hiker carrying wildflowers"
+    },
+    {
+      "id": "35",
+      "src": "Midjourney/field/35.webp",
+      "full": "Midjourney/field/35-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Climbers in floral tees"
+    },
+    {
+      "id": "36",
+      "src": "Midjourney/field/36.webp",
+      "full": "Midjourney/field/36-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Blue and orange cloud ribbon"
+    },
+    {
+      "id": "37",
+      "src": "Midjourney/field/37.webp",
+      "full": "Midjourney/field/37-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower"
+    },
+    {
+      "id": "38",
+      "src": "Midjourney/field/38.webp",
+      "full": "Midjourney/field/38-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower, lilac"
+    },
+    {
+      "id": "39",
+      "src": "Midjourney/field/39.webp",
+      "full": "Midjourney/field/39-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower, open"
+    },
+    {
+      "id": "40",
+      "src": "Midjourney/field/40.webp",
+      "full": "Midjourney/field/40-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Bold painted hillside with white flowers"
+    },
+    {
+      "id": "41",
+      "src": "Midjourney/field/41.webp",
+      "full": "Midjourney/field/41-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Climbers crossing a flowered hillside"
+    },
+    {
+      "id": "42",
+      "src": "Midjourney/field/42.webp",
+      "full": "Midjourney/field/42-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Long-sleeve tee with a floral print"
+    },
+    {
+      "id": "43",
+      "src": "Midjourney/field/43.webp",
+      "full": "Midjourney/field/43-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Magazine cover, close-up face"
+    },
+    {
+      "id": "44",
+      "src": "Midjourney/field/44.webp",
+      "full": "Midjourney/field/44-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Magazine cover, masked figure"
+    },
+    {
+      "id": "45",
+      "src": "Midjourney/field/45.webp",
+      "full": "Midjourney/field/45-full.webp",
+      "w": 1456,
+      "h": 816,
+      "title": "Musical notes in green and orange"
+    },
+    {
+      "id": "46",
+      "src": "Midjourney/field/46.webp",
+      "full": "Midjourney/field/46-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower, pink"
+    },
+    {
+      "id": "47",
+      "src": "Midjourney/field/47.webp",
+      "full": "Midjourney/field/47-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower, spider lily"
+    },
+    {
+      "id": "48",
+      "src": "Midjourney/field/48.webp",
+      "full": "Midjourney/field/48-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower, stem"
+    },
+    {
+      "id": "49",
+      "src": "Midjourney/field/49.webp",
+      "full": "Midjourney/field/49-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Oil pastel alpine flower, coral"
+    },
+    {
+      "id": "50",
+      "src": "Midjourney/field/50.webp",
+      "full": "Midjourney/field/50-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Hiker in a purple field"
+    },
+    {
+      "id": "51",
+      "src": "Midjourney/field/51.webp",
+      "full": "Midjourney/field/51-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Runner on a grassy slope"
+    },
+    {
+      "id": "52",
+      "src": "Midjourney/field/52.webp",
+      "full": "Midjourney/field/52-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Leaping figure in a floral shirt"
+    },
+    {
+      "id": "53",
+      "src": "Midjourney/field/53.webp",
+      "full": "Midjourney/field/53-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Running through wildflowers"
+    },
+    {
+      "id": "54",
+      "src": "Midjourney/field/54.webp",
+      "full": "Midjourney/field/54-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Illustrated reader behind a magazine"
+    },
+    {
+      "id": "55",
+      "src": "Midjourney/field/55.webp",
+      "full": "Midjourney/field/55-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Illustrated portrait with red eyeshadow"
+    },
+    {
+      "id": "56",
+      "src": "Midjourney/field/56.webp",
+      "full": "Midjourney/field/56-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Illustrated portrait, drinking"
+    },
+    {
+      "id": "57",
+      "src": "Midjourney/field/57.webp",
+      "full": "Midjourney/field/57-full.webp",
+      "w": 928,
+      "h": 1232,
+      "title": "Close-up face with red-rimmed eyes"
+    },
+    {
+      "id": "58",
+      "src": "Midjourney/field/58.webp",
+      "full": "Midjourney/field/58-full.webp",
+      "w": 1232,
+      "h": 928,
+      "title": "Woman with a frangipani"
+    },
+    {
+      "id": "59",
+      "src": "Midjourney/field/59.webp",
+      "full": "Midjourney/field/59-full.webp",
+      "w": 1424,
+      "h": 848,
+      "title": "Temple Buddha with flowers"
+    }
+  ]
+}

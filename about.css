@@ -2080,3 +2080,274 @@ body:has(.art-lightbox.open) .about-actions {
   outline: 2px solid var(--crimson);
   outline-offset: 4px;
 }
+
+/* ── HERO STAGE: the intro recedes into a field of artworks ─────────────────
+
+   about-field.js owns the motion and every number worth tuning (TUNE, MOTION,
+   COMPACT and LAYOUT at the top of that file). This block sets up the modes:
+
+   .is-pinned   both moving modes. The stage is made taller than the screen
+                by the script; the pin sticks; the field sits behind the intro.
+   .is-steer    fine pointer, 768px+. The intro is centred over the field and
+                the script scales and fades it as one group.
+   .is-compact  touch and narrow windows. The intro keeps its place and fades
+                upward; the field then zooms out. No steering controls.
+   .is-static   reduced motion. The intro in normal flow, then every work in a
+                plain responsive grid. No pin, no motion. */
+
+.hero-stage-pin { position: relative; }
+.hero-field,
+.hero-all:not([open]) { display: none; }
+
+.hero-stage.is-pinned .hero-stage-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  /* Full bleed out of main's 1040px column. html and body clip overflow-x
+     site-wide (style.css), so 100vw never adds a sideways scroll. */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.hero-stage.is-pinned { margin-bottom: clamp(32px, 5vw, 72px); }
+
+/* Desktop: body carries a 58px top margin for the fixed topbar (style.css).
+   The stage tucks up under the bar instead, so the pin is the whole screen
+   from the first pixel of scroll and the intro centres itself in the band
+   below the bar (the 58px padding on .hero-stage-intro). Mobile keeps the
+   landing exactly where it was: the stage starts where the hero always did. */
+main:has(> .hero-stage.is-steer) { padding-top: 0; }
+.hero-stage.is-steer { margin-top: -58px; }
+
+.hero-stage.is-pinned .hero-field {
+  display: block;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* The field's window. Only the bottom edge is feathered: a short fade that
+   lengthens as the stage scrolls away (--release, 0 → 1, set by the script),
+   so the field dissolves into Selected work rather than being cut off by it.
+   The top and sides stay crisp, as the frame of the screen. */
+.hero-field-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --fade-bottom: calc(10vh + var(--release, 0) * 34vh);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-bottom)), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-bottom)), transparent 100%);
+}
+
+.hero-field-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.hero-work {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: var(--mist);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  /* `translate` carries the drift and the magnetic pull (about-field.js). */
+  will-change: translate;
+}
+
+.hero-work img,
+.hero-grid-work img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity var(--transition-base);
+}
+
+.hero-work:hover img { opacity: 0.9; }
+
+.hero-work:focus-visible,
+.hero-grid-work:focus-visible,
+.hero-field-btn:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 3px;
+}
+
+/* Desktop: the intro group, centred over the field in the band under the
+   topbar. The wrapper itself lets the pointer through; only the hero takes it. */
+.hero-stage.is-steer .hero-stage-intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 58px var(--page-gutter) 0;
+  transform-origin: 50% calc(50% + 29px);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.hero-stage.is-steer .about-intro {
+  pointer-events: auto;
+  width: 100%;
+  max-width: calc(1040px - 2 * var(--page-gutter));
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.hero-stage.is-handed.is-steer .hero-stage-intro .about-intro { pointer-events: none; }
+
+/* Steering starts while the intro is still fading out. From the handoff the
+   fading intro drops behind the works, so they pass over its ghost instead
+   of sliding under it. */
+.hero-stage.is-steer .hero-field { z-index: 1; }
+.hero-stage.is-steer .hero-stage-intro { z-index: 2; }
+.hero-stage.is-handed.is-steer .hero-stage-intro { z-index: 0; }
+
+/* Compact: the landing stays exactly where it was, then fades and lifts.
+   Faded piece by piece, not as a group, because the action bar in the group
+   is position: fixed on phones and has to stay put and usable. filter and
+   translate rather than opacity and transform, because .fade-up's entrance
+   animation holds those two. */
+.hero-stage.is-compact .hero-stage-intro {
+  position: absolute;
+  inset: 0;
+  padding: 0 var(--page-gutter);
+  pointer-events: none;
+}
+
+.hero-stage.is-compact .about-intro { pointer-events: auto; }
+
+.hero-stage.is-compact .hero-stage-intro .portrait-frame,
+.hero-stage.is-compact .hero-stage-intro .about-deck {
+  filter: opacity(var(--intro-o, 1));
+  translate: 0 var(--intro-y, 0px);
+}
+
+.hero-stage.is-handed.is-compact .hero-stage-intro .portrait-frame,
+.hero-stage.is-handed.is-compact .hero-stage-intro .about-deck { pointer-events: none; }
+
+.hero-stage.is-compact .hero-field-ui { display: none; }
+
+/* ── Field controls (desktop) ── */
+.hero-field-ui {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  /* Centred, so it never sits under the vinyl widget in the right corner. */
+  padding: 0 var(--page-gutter) 24px;
+  opacity: 0;
+  transition: opacity var(--transition-base);
+  pointer-events: none;
+}
+
+/* Leaves with the field as the stage scrolls away (--release). */
+.hero-stage.is-handed .hero-field-ui { opacity: clamp(0, 1 - var(--release, 0) * 1.6, 1); }
+/* Only the buttons take the pointer, so the strip they sit in never blocks
+   steering along the bottom edge. */
+.hero-stage.is-handed .hero-field-controls { pointer-events: auto; }
+
+.hero-field-cue {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--stone);
+  transition: opacity var(--transition-slow);
+}
+
+.hero-stage.is-cued .hero-field-cue,
+.hero-stage.is-paused .hero-field-cue { opacity: 0; }
+
+.hero-field-controls { display: flex; gap: 8px; }
+
+.hero-field-btn {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.hero-field-btn:hover { background: var(--mist); }
+.hero-field-btn[aria-pressed="true"] { color: var(--crimson); }
+
+/* ── Static grid (reduced motion) and View all ── */
+.hero-stage.is-pinned .hero-static { display: none; }
+
+.hero-static,
+.hero-all-grid {
+  columns: 2;
+  column-gap: 12px;
+}
+
+.hero-static { margin-top: clamp(56px, 10vw, 96px); }
+
+@media (min-width: 768px) {
+  .hero-static,
+  .hero-all-grid { columns: 3; column-gap: 16px; }
+}
+@media (min-width: 1200px) {
+  .hero-all-grid { columns: 4; }
+}
+
+.hero-grid-work {
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  background: var(--mist);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  break-inside: avoid;
+  cursor: pointer;
+}
+
+.hero-grid-work img { height: auto; }
+
+.hero-all {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(1200px, calc(100vw - 2 * var(--page-gutter)));
+  max-width: none;
+  height: calc(100vh - 2 * var(--page-gutter));
+  max-height: none;
+  padding: 0 var(--page-gutter) var(--page-gutter);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.hero-all::backdrop { background: var(--overlay-dark); }
+
+.hero-all-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 16px;
+  background: var(--paper);
+}
+
+.hero-all-head .page-label { margin: 0; }

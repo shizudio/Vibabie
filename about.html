@@ -33,6 +33,31 @@
   <div class="peek-band" id="peekBand" aria-hidden="true"></div>
 
   <main>
+    <!-- Hero stage. about-field.js picks a mode. Desktop with a mouse
+         (.is-steer): the stage is taller than the screen, .hero-stage-pin
+         sticks, the intro shrinks away into the artwork field and the pointer
+         steers it. Touch and narrow windows (.is-compact): the landing fades,
+         the field takes its place and zooms out over two screens of scroll.
+         Reduced motion (.is-static): the intro, then the works as a plain
+         grid. Tuning lives at the top of about-field.js. -->
+    <section class="hero-stage" id="heroStage">
+      <div class="hero-stage-pin">
+        <div class="hero-field" id="heroField" role="region" aria-label="Artwork field" aria-roledescription="pannable gallery">
+          <div class="hero-field-view">
+            <div class="hero-field-layer" id="heroFieldLayer"></div>
+          </div>
+
+          <div class="hero-field-ui">
+            <p class="hero-field-cue" id="heroFieldCue">Move toward the edges to explore</p>
+            <div class="hero-field-controls">
+              <button type="button" class="hero-field-btn" id="heroFieldPause" aria-pressed="false">Pause motion</button>
+              <button type="button" class="hero-field-btn" id="heroFieldRecenter">Recenter</button>
+              <button type="button" class="hero-field-btn" id="heroFieldAll">View all</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-stage-intro" id="heroStageIntro">
     <div class="about-intro">
       <div class="portrait-frame fade-up" id="portraitFrame" style="--i:0">
         <img src="About/portrait.jpg" alt="Shina Foo" class="portrait-img" loading="lazy" />
@@ -118,6 +143,21 @@
         </div>
       </div>
     </div>
+        </div>
+      </div>
+
+      <!-- Reduced motion: the works in normal flow, no pin, no motion.
+           Filled by about-field.js; hidden in the pinned modes. -->
+      <div class="hero-static" id="heroStatic"></div>
+    </section>
+
+    <dialog class="hero-all" id="heroAll" aria-label="All artworks">
+      <div class="hero-all-head">
+        <h2 class="page-label">All artworks</h2>
+        <button type="button" class="hero-field-btn" id="heroAllClose">Close</button>
+      </div>
+      <div class="hero-all-grid" id="heroAllGrid"></div>
+    </dialog>
 
     <section class="about-work">
       <div class="about-work-head">
@@ -182,6 +222,7 @@
   <script type="module" src="about-location.js"></script>
   <script type="module" src="about-portrait.js"></script>
   <script type="module" src="about-hero-lock.js"></script>
+  <script type="module" src="about-field.js"></script>
   <script type="module" src="about-art.js"></script>
   <script type="module" src="about-peek.js"></script>
   <script type="module" src="vinyl-widget.js"></script>

@@ -82,7 +82,18 @@ if (intro && h1 && media) {
     media.style.aspectRatio = ''
   }
 
+  // about-field.js scales the whole intro down as the page scrolls into the
+  // artwork field. Every rule here is about the hero's own size, so measure it
+  // unscaled: lift the stage's transform for the length of one fit, inside a
+  // single frame, so nothing paints in between.
+  const stageIntro = intro.closest('.hero-stage-intro')
   const fit = () => {
+    const held = stageIntro?.style.transform
+    if (held) stageIntro.style.transform = ''
+    try { fitUnscaled() } finally { if (held) stageIntro.style.transform = held }
+  }
+
+  const fitUnscaled = () => {
     reset()
     if (!sideBySide.matches) return
     if (inside()) return

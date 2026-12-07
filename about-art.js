@@ -1,22 +1,6 @@
-import { initLightbox } from './lightbox.js'
+import { getLightbox } from './about-lightbox.js'
 import { morphOpen } from './lightbox-morph.js'
 import { initArtRailWheel } from './about-art-wheel.js'
-
-let lightboxOpen = null
-
-function getLightbox() {
-  const overlay = document.getElementById('art-lightbox')
-  if (!overlay) return null
-  if (overlay.dataset.lbReady) return lightboxOpen
-  overlay.dataset.lbReady = '1'
-  lightboxOpen = initLightbox(
-    overlay,
-    document.getElementById('art-lb-img'),
-    document.getElementById('art-lb-caption'),
-    document.getElementById('art-lb-close')
-  ).open
-  return lightboxOpen
-}
 
 /**
  * about-art.js — "Artworks" rail on the About page.
