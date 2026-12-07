@@ -1,5 +1,5 @@
-# Shizudio
+# shizudio.me
 
-Follow AGENTS.md.
+Vite multi-page site. `npm test` runs checks/house-rules.js.
 
-Do not push `main` unless asked to go live. Staging review is branch `staging`. Production is `main` (https://shizudio.me).
+Field Notes: open `.claude/skills/field-note/SKILL.md` and follow it.
