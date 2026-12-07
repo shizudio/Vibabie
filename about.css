@@ -2212,9 +2212,10 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
 
 /* Compact: the landing stays exactly where it was, then fades and lifts.
    Faded piece by piece, not as a group, because the action bar in the group
-   is position: fixed on phones and has to stay put and usable. filter and
-   translate rather than opacity and transform, because .fade-up's entrance
-   animation holds those two. */
+   is position: fixed on phones and has to stay put and usable. The script
+   writes opacity and translate straight onto the two pieces: both are
+   composited, so the fade costs no repaint. .fade-up's entrance animation
+   holds opacity, so it is lifted once the page has moved (.is-moved). */
 .hero-stage.is-compact .hero-stage-intro {
   position: absolute;
   inset: 0;
@@ -2225,15 +2226,42 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
 .hero-stage.is-compact .about-intro { pointer-events: auto; }
 
 .hero-stage.is-compact .hero-stage-intro .portrait-frame,
-.hero-stage.is-compact .hero-stage-intro .about-deck {
-  filter: opacity(var(--intro-o, 1));
-  translate: 0 var(--intro-y, 0px);
+.hero-stage.is-compact .hero-stage-intro .about-deck { will-change: opacity, translate; }
+.hero-stage.is-compact.is-moved .hero-stage-intro .portrait-frame { animation: none; }
+
+/* Once the field has taken over, touches go through the landing's box to the
+   works; only the fixed action bar keeps them. */
+.hero-stage.is-handed.is-compact .about-intro { pointer-events: none; }
+.hero-stage.is-handed.is-compact .about-actions { pointer-events: auto; }
+
+/* Phones: the works are painted into the one layer that zooms, rather than
+   each being a layer of its own (59 of them, for a drift that is off here). */
+.hero-stage.is-compact .hero-work { will-change: auto; }
+
+/* Vertical gestures stay the page's: scrolling on to Selected work. One that
+   starts sideways is the script's, and pans the field (about-field.js). */
+.hero-stage.is-compact .hero-field {
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
 }
+.hero-stage.is-compact.is-dragging .hero-work { cursor: grabbing; }
 
 .hero-stage.is-handed.is-compact .hero-stage-intro .portrait-frame,
 .hero-stage.is-handed.is-compact .hero-stage-intro .about-deck { pointer-events: none; }
 
-.hero-stage.is-compact .hero-field-ui { display: none; }
+.hero-stage.is-compact .hero-field-controls { display: none; }
+/* The phone cue sits under the nav: the action bar has the bottom edge. */
+.hero-stage.is-compact .hero-field-ui {
+  top: 72px;
+  bottom: auto;
+  padding-bottom: 0;
+}
+.hero-stage.is-compact .hero-field-cue {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--paper, #fff);
+}
 
 /* ── Field controls (desktop) ── */
 .hero-field-ui {

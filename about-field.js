@@ -80,17 +80,25 @@ export const MOTION = {
 
 // Mobile and narrow windows.
 export const COMPACT = {
-  scrollVh: 2,          // the whole sequence, landing to release, in screens of scroll
+  scrollVh: 1.6,        // the whole sequence, landing to release, in screens of scroll
   unitDiv: 48,          // one layout unit is viewport width / this (bigger works than desktop)
-  introFadeEnd: 0.24,   // the landing is gone by here
+  introFadeEnd: 0.2,    // the landing is gone by here
   introRise: 48,        // px it lifts as it fades
-  handoff: 0.2,
-  fieldFadeStart: 0.14,
-  fieldFadeEnd: 0.32,
-  zoomStart: 0.3,       // the field starts zooming out here...
-  zoomEnd: 0.92,        // ...and holds its smallest size from here to the release
+  handoff: 0.17,
+  fieldFadeStart: 0.1,
+  fieldFadeEnd: 0.26,
+  zoomStart: 0.18,      // the field starts zooming out here...
+  zoomEnd: 0.66,        // ...and holds its smallest size from here to the release,
+                        // which leaves a stretch of scroll to swipe around in
   scaleFrom: 1,
-  scaleTo: 0.48,        // final zoom: roughly twice as many works across the screen
+  scaleTo: 0.52,        // final zoom: roughly twice as many works across the screen.
+                        // Keep it at or above 0.5, or a tall phone sees past one copy
+                        // of the endless field and works pop in at the edges.
+  drift: 0,             // px of idle drift; off on phones, where it costs frames
+  dragFrom: 8,          // px a finger moves sideways before it counts as a drag
+  flingTau: 0.32,       // seconds; how long a flick keeps the field gliding
+  flingMax: 4000,       // px/s cap on a flick
+  cue: 'Swipe sideways to explore',
 }
 
 // ── LAYOUT ────────────────────────────────────────────────────────────────
@@ -128,6 +136,11 @@ export const LAYOUT = {
 // the anchors stacked in the narrow column instead of side by side.
 export const LAYOUT_COMPACT = {
   ...LAYOUT,
+  // Taller than wide, so one copy of the endless field is taller than what a
+  // phone sees at the final zoom (see COMPACT.scaleTo).
+  cols: 8,
+  rows: 9,
+  home: [4, 4.5],
   cellW: 27,            // tighter than desktop: a phone shows far fewer works at once
   cellH: 27,
   gutter: 3,
@@ -284,6 +297,11 @@ async function init(stage, signal) {
   const makeImg = (work) => {
     const img = document.createElement('img')
     img.src = work.src
+    // Phones take the 480px tile. `sizes` is set per tile once it has a size.
+    if (work.sm) {
+      img.srcset = `${work.sm} 480w, ${work.src} 960w`
+      img.sizes = '(min-width: 768px) 240px, 45vw'
+    }
     img.alt = work.title
     img.width = work.w
     img.height = work.h
@@ -380,6 +398,8 @@ async function init(stage, signal) {
       s.top = `${p.y * u}px`
       s.width = `${p.w * u}px`
       s.height = `${p.h * u}px`
+      const img = p.el.firstElementChild
+      if (img?.srcset) img.sizes = `${Math.ceil(p.w * u)}px`
       x0 = Math.min(x0, p.x * u); x1 = Math.max(x1, (p.x + p.w) * u)
       y0 = Math.min(y0, p.y * u); y1 = Math.max(y1, (p.y + p.h) * u)
     }
@@ -392,7 +412,7 @@ async function init(stage, signal) {
     bounds = { x0: x0 - mx + vw / 2, x1: x1 + mx - vw / 2, y0: y0 - my + vh / 2, y1: y1 + my - vh / 2 }
     if (bounds.x0 > bounds.x1) bounds.x0 = bounds.x1 = (x0 + x1) / 2
     if (bounds.y0 > bounds.y1) bounds.y0 = bounds.y1 = (y0 + y1) / 2
-    const wraps = mode === 'steer' && TUNE.endless
+    const wraps = TUNE.endless
     period.x = wraps ? L.cols * L.cellW * u : 0
     period.y = wraps ? L.rows * L.cellH * u : 0
     if (wraps) bounds = { x0: -Infinity, x1: Infinity, y0: -Infinity, y1: Infinity }
@@ -426,16 +446,29 @@ async function init(stage, signal) {
     // fades longer as it leaves, so it dissolves into the page instead of
     // ending on a line.
     const release = clamp((vh - pr.bottom) / (vh * 0.6), 0, 1)
-    stage.style.setProperty('--release', release.toFixed(3))
+    // Custom properties on the stage restyle everything inside it, all the
+    // works included, so they are only written when they change.
+    setVar('--release', release.toFixed(3))
 
     if (mode === 'compact') {
       progress = clamp(-r.top / (vh * COMPACT.scrollVh), 0, 1)
       const p = progress
       const o = 1 - smooth(ramp(p, 0, COMPACT.introFadeEnd))
-      stage.style.setProperty('--intro-o', o.toFixed(3))
-      stage.style.setProperty('--intro-y', `${(-COMPACT.introRise * (1 - o)).toFixed(1)}px`)
+      // Written straight onto the two pieces as opacity and translate, which
+      // the compositor animates without repainting. .is-moved lifts the
+      // entrance animation that would otherwise hold their opacity.
+      if (p > 0) stage.classList.add('is-moved')
+      if (stage.classList.contains('is-moved')) {
+        const ov = o.toFixed(3)
+        const tv = `0 ${(-COMPACT.introRise * (1 - o)).toFixed(1)}px`
+        for (const el of introParts) {
+          if (el.__o !== ov) { el.__o = ov; el.style.opacity = ov }
+          if (el.__t !== tv) { el.__t = tv; el.style.translate = tv }
+        }
+      }
       const fo = smooth(ramp(p, COMPACT.fieldFadeStart, COMPACT.fieldFadeEnd))
-      field.style.opacity = fo.toFixed(3)
+      const fov = fo.toFixed(3)
+      if (field.style.opacity !== fov) field.style.opacity = fov
       revealScale = lerp(COMPACT.scaleFrom, COMPACT.scaleTo, smooth(ramp(p, COMPACT.zoomStart, COMPACT.zoomEnd)))
       applyCamera()
       setInteractive(p >= COMPACT.handoff)
@@ -465,6 +498,13 @@ async function init(stage, signal) {
     fieldOn = fo > 0.01 && visible > 0
     setActive(p >= TUNE.steerFrom && visible > 0.6)
     kick()
+  }
+
+  const varCache = {}
+  const setVar = (name, v) => {
+    if (varCache[name] === v) return
+    varCache[name] = v
+    stage.style.setProperty(name, v)
   }
 
   const blocked = () =>
@@ -521,6 +561,11 @@ async function init(stage, signal) {
     const t = now / 1000
     const k = 1 - Math.exp(-dt / MOTION.follow)
     const magnet = mode === 'steer' && pointerIn && !blocked()
+    const amp = mode === 'steer' ? MOTION.drift : COMPACT.drift
+    const put = (el, m, x, y) => {
+      const v = `${x.toFixed(2)}px ${y.toFixed(2)}px`
+      if (m.tv !== v) { m.tv = v; el.style.translate = v }
+    }
     const ox0 = vw / 2 - s * cam.x
     const oy0 = vh / 2 - s * cam.y
     for (const p of placed) {
@@ -534,15 +579,15 @@ async function init(stage, signal) {
       if (cx + w < -100 || cx - w > vw + 100 || cy + h < -100 || cy - h > vh + 100) {
         if (m.wx !== wr.x || m.wy !== wr.y) {
           m.wx = wr.x; m.wy = wr.y
-          p.el.style.translate = `${(wr.x + m.ox / s).toFixed(2)}px ${(wr.y + m.oy / s).toFixed(2)}px`
+          put(p.el, m, wr.x + m.ox / s, wr.y + m.oy / s)
         }
         continue
       }
       m.wx = wr.x; m.wy = wr.y
 
       const a = t * MOTION.driftSpeed * m.sp + m.ph
-      let tx = MOTION.drift * Math.sin(a)
-      let ty = MOTION.drift * Math.cos(a * 0.83 + 1.1)
+      let tx = amp * Math.sin(a)
+      let ty = amp * Math.cos(a * 0.83 + 1.1)
 
       if (magnet) {
         const dx = ptr.x - cx
@@ -559,7 +604,9 @@ async function init(stage, signal) {
 
       m.ox += (tx - m.ox) * k
       m.oy += (ty - m.oy) * k
-      p.el.style.translate = `${(wr.x + m.ox / s).toFixed(2)}px ${(wr.y + m.oy / s).toFixed(2)}px`
+      if (Math.abs(m.ox) < 0.01) m.ox = 0
+      if (Math.abs(m.oy) < 0.01) m.oy = 0
+      put(p.el, m, wr.x + m.ox / s, wr.y + m.oy / s)
     }
   }
 
@@ -578,12 +625,20 @@ async function init(stage, signal) {
       const k = TUNE.maxSpeed * (overWork ? TUNE.hoverDamp : 1)
       tx *= k; ty *= k
     }
-    const building = Math.hypot(tx, ty) > Math.hypot(vel.x, vel.y)
-    const a = 1 - Math.exp(-dt / (building ? TUNE.startTau : TUNE.stopTau))
-    vel.x += (tx - vel.x) * a
-    vel.y += (ty - vel.y) * a
-    if (Math.abs(vel.x) < 0.5 && tx === 0) vel.x = 0
-    if (Math.abs(vel.y) < 0.5 && ty === 0) vel.y = 0
+    if (mode === 'compact') {
+      // A flick glides on and slows by itself; a finger on the glass holds it.
+      if (drag.on) vel.x = vel.y = 0
+      const f = Math.exp(-dt / COMPACT.flingTau)
+      vel.x *= f; vel.y *= f
+      if (Math.hypot(vel.x, vel.y) < 6) vel.x = vel.y = 0
+    } else {
+      const building = Math.hypot(tx, ty) > Math.hypot(vel.x, vel.y)
+      const a = 1 - Math.exp(-dt / (building ? TUNE.startTau : TUNE.stopTau))
+      vel.x += (tx - vel.x) * a
+      vel.y += (ty - vel.y) * a
+      if (Math.abs(vel.x) < 0.5 && tx === 0) vel.x = 0
+      if (Math.abs(vel.y) < 0.5 && ty === 0) vel.y = 0
+    }
 
     if (tween) {
       const t = clamp((now - tween.t0) / tween.dur, 0, 1)
@@ -606,9 +661,11 @@ async function init(stage, signal) {
     applyCamera()
     microMotion(now, dt)
 
-    // Keep going while the field is on screen (the drift never quite stops),
-    // or while the camera is still settling.
-    if ((fieldOn && !document.hidden) || tween || vel.x || vel.y) raf = requestAnimationFrame(tick)
+    // Keep going while the field is on screen and drifting (the drift never
+    // quite stops), or while the camera is still settling. With no drift, as
+    // on phones, a frame is only drawn when something moved it.
+    const drifting = (mode === 'steer' ? MOTION.drift : COMPACT.drift) > 0
+    if ((fieldOn && drifting && !document.hidden) || tween || vel.x || vel.y) raf = requestAnimationFrame(tick)
   }
 
   const glideTo = (x, y, dur = 650) => {
@@ -652,6 +709,76 @@ async function init(stage, signal) {
     rover.tabIndex = 0
     if (hadFocus) rover.focus({ preventScroll: true })
   }
+
+  // ── drag (compact) ──
+  // The field has touch-action: pan-y, so the browser keeps every gesture
+  // that starts vertically: that is the page scrolling on, towards Selected
+  // work. A gesture that starts sideways is left to the page, and from then
+  // on it moves the field freely, up and down included, until the finger
+  // lifts. No touch listeners and nothing prevented: pointer events only.
+  const drag = { on: false, id: null, x: 0, y: 0, sx: 0, sy: 0, t: 0, vx: 0, vy: 0 }
+  let swallowClick = false
+  on(field, 'pointerdown', (e) => {
+    if (mode !== 'compact' || field.inert || e.button > 0) return
+    drag.id = e.pointerId
+    drag.on = false
+    drag.sx = drag.x = e.clientX
+    drag.sy = drag.y = e.clientY
+    drag.t = e.timeStamp
+    drag.vx = drag.vy = 0
+    vel.x = vel.y = 0   // a touch catches a gliding field
+    tween = null
+  })
+  on(field, 'pointermove', (e) => {
+    if (mode !== 'compact' || e.pointerId !== drag.id) return
+    if (!drag.on) {
+      const dx = e.clientX - drag.sx
+      const dy = e.clientY - drag.sy
+      // A mouse has no scroll to defer to, so any direction starts a drag.
+      const sideways = e.pointerType === 'mouse' ? Math.hypot(dx, dy) : Math.abs(dx)
+      if (sideways < COMPACT.dragFrom) return
+      drag.on = true
+      stage.classList.add('is-dragging', 'is-cued')
+      try { field.setPointerCapture(e.pointerId) } catch { /* pointer already gone */ }
+    }
+    const dt = Math.max(1, e.timeStamp - drag.t) / 1000
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    const s = revealScale
+    cam.x -= dx / s
+    cam.y -= dy / s
+    // Smoothed finger speed, in field px/s, for the fling.
+    drag.vx = 0.7 * (-dx / s / dt) + 0.3 * drag.vx
+    drag.vy = 0.7 * (-dy / s / dt) + 0.3 * drag.vy
+    drag.x = e.clientX
+    drag.y = e.clientY
+    drag.t = e.timeStamp
+    applyCamera()
+    kick()
+  }, { passive: true })
+  const endDrag = (e, fling) => {
+    if (e.pointerId !== drag.id) return
+    if (drag.on) {
+      swallowClick = true
+      setTimeout(() => { swallowClick = false }, 0)
+      // A finger that stopped before lifting does not fling.
+      if (fling && e.timeStamp - drag.t < 90) {
+        const v = Math.hypot(drag.vx, drag.vy)
+        const k = v > COMPACT.flingMax ? COMPACT.flingMax / v : 1
+        vel.x = drag.vx * k
+        vel.y = drag.vy * k
+      }
+      stage.classList.remove('is-dragging')
+      camMoved = true
+      kick()
+    }
+    drag.on = false
+    drag.id = null
+  }
+  on(field, 'pointerup', (e) => endDrag(e, true))
+  on(field, 'pointercancel', (e) => endDrag(e, false))
+  // The tap that ends a drag is not a click on the work under it.
+  on(field, 'click', (e) => { if (swallowClick) { e.stopPropagation(); e.preventDefault() } }, { capture: true })
 
   // ── pointer (never wheel, never touch) ──
   on(field, 'pointermove', (e) => {
@@ -717,8 +844,13 @@ async function init(stage, signal) {
   })
 
   // ── mode ──
+  const cue = document.getElementById('heroFieldCue')
+  const cueSteer = cue?.textContent
   const resetIntro = () => {
     introWrap.style.transform = introWrap.style.opacity = ''
+    for (const el of introParts) { el.style.opacity = el.style.translate = ''; el.__o = el.__t = undefined }
+    stage.classList.remove('is-moved', 'is-cued')
+    for (const k in varCache) delete varCache[k]
     introWrap.inert = false
     for (const el of introParts) el.inert = false
     stage.style.removeProperty('--intro-o')
@@ -735,6 +867,7 @@ async function init(stage, signal) {
     stage.classList.toggle('is-compact', mode === 'compact')
     stage.classList.toggle('is-pinned', pinned())
     stage.classList.toggle('is-static', mode === 'static')
+    if (cue) cue.textContent = mode === 'compact' ? COMPACT.cue : cueSteer
     if (pinned()) {
       measure()
       cam.x = home.x

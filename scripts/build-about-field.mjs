@@ -4,8 +4,8 @@
  *
  *   node scripts/build-about-field.mjs <folder of pngs>
  *
- * Writes two webp sizes per work into public/Midjourney/field/ (a field tile
- * and a lightbox view) and public/about-field-manifest.json with each work's
+ * Writes three webp sizes per work into public/Midjourney/field/ (a phone tile, a
+ * field tile and a lightbox view) and public/about-field-manifest.json with each work's
  * real pixel size, so the page can hold aspect ratios before anything loads.
  * Order is the folder's sorted order; about-field.js decides placement.
  */
@@ -20,6 +20,7 @@ if (!SRC) { console.error('usage: node scripts/build-about-field.mjs <folder>');
 
 const OUT = join(ROOT, 'public', 'Midjourney', 'field')
 const TILE = 960 // long edge of a field tile
+const SMALL = 480 // long edge of the phone tile (srcset picks it on small screens)
 const FULL = 1800 // long edge in the lightbox
 mkdirSync(OUT, { recursive: true })
 
@@ -42,8 +43,9 @@ for (const [i, file] of files.entries()) {
   const img = sharp(join(SRC, file))
   const { width, height } = await img.metadata()
   await img.clone().resize(TILE, TILE, { fit: 'inside' }).webp({ quality: 78 }).toFile(join(OUT, `${id}.webp`))
+  await img.clone().resize(SMALL, SMALL, { fit: 'inside' }).webp({ quality: 76 }).toFile(join(OUT, `${id}-sm.webp`))
   await img.clone().resize(FULL, FULL, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(join(OUT, `${id}-full.webp`))
-  works.push({ id, src: `Midjourney/field/${id}.webp`, full: `Midjourney/field/${id}-full.webp`, w: width, h: height, title: (files.length === ALT.length && ALT[i]) || title(file) })
+  works.push({ id, src: `Midjourney/field/${id}.webp`, sm: `Midjourney/field/${id}-sm.webp`, full: `Midjourney/field/${id}-full.webp`, w: width, h: height, title: (files.length === ALT.length && ALT[i]) || title(file) })
 }
 writeFileSync(join(ROOT, 'public', 'about-field-manifest.json'), JSON.stringify({ works }, null, 2) + '\n')
 console.log(`${works.length} works`)
