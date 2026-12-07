@@ -148,9 +148,7 @@ em, i, cite, address, dfn, var, blockquote, q {
   --font-description: 'Instrument Sans', sans-serif;
   --color-description: var(--stone);
 
-  /* Font sizes — v2 scale (see design-system-export.md §9) */
-
-  /* The vw coefficients are calibrated so each step reaches its maximum inside
+  /* Font sizes. The vw coefficients are calibrated so each step reaches its maximum inside
      the common desktop band (1260-1410px), not somewhere past it. The first
      cut of this scale used coefficients that were too small: --text-base did
      not reach 20px until a 1670px viewport and --text-xs not until 2330px, so

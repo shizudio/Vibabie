@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "vite",
+    "test": "node --test tests/*.test.js",
     "build": "vite build",
     "preview": "vite preview",
     "prebuild": "node fetch-cosmos.js && node fetch-instagram.js && node fetch-spotify.js",
