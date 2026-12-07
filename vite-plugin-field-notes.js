@@ -20,12 +20,13 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
+import { fieldNoteProblems } from './checks/house-rules.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DIR = join(__dirname, 'public', 'field-notes-data')
 const INDEX = join(DIR, 'index.json')
 
-function buildIndex() {
+export function buildIndex() {
   if (!existsSync(DIR)) { mkdirSync(DIR, { recursive: true }); return 0 }
 
   const entries = []
@@ -39,23 +40,10 @@ function buildIndex() {
       // pointing at the same URL. A filename is unique by definition, so this
       // whole class of mistake disappears.
       const slug = file.replace(/\.json$/, '')
-      if (raw.slug && raw.slug !== slug) {
-        console.warn(`[field-notes] ${file}: slug "${raw.slug}" ignored, using "${slug}" from the filename`)
-      }
+      const problems = fieldNoteProblems(raw, file)
+      if (problems.length) throw new Error(problems.join('\n'))
       // The index carries only what a card renders. The entry page fetches the
       // full file, so prose never has to travel with the listing.
-      // Shina's rule for this section: no em dashes in copy or UI. Caught at
-      // index time so a stray one is a console warning while writing, not
-      // something spotted on the live site later.
-      const dashed = []
-      const scan = (v, path) => {
-        if (typeof v === 'string') { if (v.includes('\u2014')) dashed.push(path) }
-        else if (v && typeof v === 'object') Object.keys(v).forEach(k => scan(v[k], path ? path + '.' + k : k))
-      }
-      scan(raw, '')
-      if (dashed.length) {
-        console.warn(`[field-notes] ${file}: em dash in ${dashed.join(', ')} (this section bans them)`)
-      }
 
       entries.push({
         slug,
@@ -70,8 +58,7 @@ function buildIndex() {
         dateAdded: raw.dateAdded || '',
       })
     } catch (e) {
-      // A malformed entry must not take the whole index down with it.
-      console.warn(`[field-notes] skipped ${file}: ${e.message}`)
+      throw new Error(`[field-notes] ${file}: ${e.message}`)
     }
   }
 

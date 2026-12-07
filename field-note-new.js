@@ -22,7 +22,7 @@
  *     --special "..." --trick "..." --alive "..." --steal "..."
  *
  * Passing text through here rather than hand-editing the json avoids escaping
- * mistakes in long quotes and keeps the em dash check on every write.
+ * mistakes in long quotes. Publishable checks live in checks/house-rules.js.
  *
  * Either mode leaves public/field-notes-data/<slug>.json ready; the index is
  * rebuilt by vite-plugin-field-notes.js on the next request or build.
@@ -33,6 +33,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs'
 import { join } from 'path'
 import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
+import { fieldNoteProblems } from './checks/house-rules.js'
 
 // Anchor every path on this file, never on the shell's cwd. Run from another
 // directory these scripts used to create public/ wherever they were invoked
@@ -52,18 +53,11 @@ const has = (n) => args.includes(`--${n}`)
 const slugify = (s) => String(s).toLowerCase().trim()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-/* Shina's rule for this section: no em dashes in copy or UI. Checked on every
-   write so a stray one never reaches the page. */
-function checkDashes(obj, where = '') {
-  const found = []
-  const walk = (v, path) => {
-    if (typeof v === 'string') { if (v.includes('—')) found.push(path) }
-    else if (v && typeof v === 'object') Object.keys(v).forEach((k) => walk(v[k], path ? `${path}.${k}` : k))
-  }
-  walk(obj, where)
-  if (found.length) {
-    console.warn(`\n  Em dash in ${found.join(', ')}. This section bans them; fix before publishing.`)
-  }
+function rejectUnpublishable(note, filename) {
+  const problems = fieldNoteProblems(note, filename)
+  if (!problems.length) return
+  console.error('\n' + problems.map((problem) => `  ${problem}`).join('\n') + '\n')
+  process.exit(1)
 }
 
 const QUESTIONS = [
@@ -89,7 +83,7 @@ if (has('fill')) {
   }
   if (flag('hook')) { note.hook = flag('hook'); n++ }
 
-  checkDashes(note, slug)
+  rejectUnpublishable(note, `${slug}.json`)
   writeFileSync(file, JSON.stringify(note, null, 2) + '\n')
 
   const empty = SECTIONS.filter((k) => !(note.sections[k] || '').trim())
@@ -131,6 +125,8 @@ const note = {
   sections: Object.fromEntries(SECTIONS.map((k) => [k, k === 'stack' ? (flag('stack') || '') : ''])),
 }
 
+rejectUnpublishable(note, `${slug}.json`)
+
 // The thumbnail is a capture of the live page, not a file taken from it.
 const thumb = flag('thumb')
 if (thumb) {
@@ -145,13 +141,11 @@ if (thumb) {
   console.log(`\n  thumbnail  ${out}  ${info.width}x${info.height}  ${(info.size / 1024).toFixed(0)}KB`)
 }
 
-checkDashes(note, slug)
+rejectUnpublishable(note, `${slug}.json`)
 writeFileSync(file, JSON.stringify(note, null, 2) + '\n')
 
 console.log(`  scaffold   ${file}`)
 console.log(`  url        /field-notes/${slug}`)
-if (!note.creator) console.log('\n  No --creator given. Credit is not optional in this section; add it.')
-
 console.log('\n  Six sections, and the four that need Shina:\n')
 for (const [key, label, q] of QUESTIONS) {
   console.log(`    ${label}  (${key})`)

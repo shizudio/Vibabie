@@ -1,39 +1,23 @@
 # Automatic city updates
 
-The About page reads `/api/location` on each visit. Its HTML keeps Beijing as
-the fallback if the endpoint is unavailable. Updates do not need a redeploy.
-The endpoint stores one current city and optional ISO country code in private Vercel Blob storage. It keeps
-no history, coordinates, address, or public update timestamp.
+The About page reads `/api/location` and falls back to Beijing when that endpoint is down. Changing the city does not need a redeploy. What the server accepts is `api/location.js`. `npm test` covers it.
 
 ## Server setup
 
-Configure these server-only environment variables on the Vercel project
-that serves `shizudio.me`, for the production and preview environments:
+On the Vercel project that serves `shizudio.me`, set these for production and preview:
 
-- `BLOB_READ_WRITE_TOKEN`: a connected **private** Blob store's read/write token.
-- `LOCATION_UPDATE_TOKEN`: a random secret of at least 32 characters.
+- `BLOB_READ_WRITE_TOKEN` for a private Blob store
+- `LOCATION_UPDATE_TOKEN`
 
-Keep both out of browser code, repository files, and URLs. Redeploy after
-changing environment variables. The local `.vercel` link may identify another
-project, so confirm the actual domain owner before configuring it.
+The local `.vercel` link may be a different project. Confirm the domain owner first. Never put either value in browser code, repository files, or URLs. Redeploy after changing them.
 
-Public `GET /api/location` returns `{"city":"Beijing","countryCode":"CN"}`
-(or the saved location). A legacy record with no known country returns only
-`city`. The About page renders a flag from a validated ISO country code,
-with an accessible country name.
-
-Authenticated `POST /api/location` accepts `city` and optionally either
-`country` (a country name in any supported phone locale) or `countryCode`
-(an ISO alpha-2 code such as `CN`). Never send both country fields. Codes
-are normalized to uppercase; names are resolved to codes before storage.
-It requires `Authorization: Bearer YOUR_PRIVATE_UPDATE_TOKEN` and
-`Content-Type: application/json`. Never send the full Location object.
+To revoke a shortcut, rotate `LOCATION_UPDATE_TOKEN`, redeploy, and update the phone before turning automations back on.
 
 ## iPhone shortcut
 
 On your iPhone, open the [signed city-and-country shortcut template](https://shizudio.me/shortcuts/wandering-city-country.shortcut).
 Its import question asks for your private update key. Paste the
-`LOCATION_UPDATE_TOKEN` value supplied privately; never share the configured
+`LOCATION_UPDATE_TOKEN` value supplied privately. Never share the configured
 shortcut, since it contains that key. The public template contains only a
 placeholder, not a working credential.
 
@@ -54,11 +38,7 @@ The shortcut performs these actions (you can also create them manually):
 
 If you already installed the city-only shortcut, edit it to add the Country
 action and JSON field above. Reinstallation is unnecessary, and the existing
-automations can keep referencing that shortcut. The old city-only shortcut
-still works: it preserves a saved country while the city is unchanged, but
-clears it when the city changes so a previous country's flag is never reused.
-Beijing's pre-country legacy record is recognized as China; other cities are
-not guessed. Add the Country field for automatic flags on future trips.
+automations can keep referencing that shortcut.
 
 Run it manually once on the iPhone. Allow location access and requests to
 `shizudio.me` when prompted. Confirm the published city before enabling its
@@ -78,9 +58,7 @@ Mode → Turned Off** automation for the same shortcut if you want an extra
 update after flights. Initial permissions and enabling personal automations
 must be completed on the iPhone.
 
-To stop updates, disable the personal automations. To revoke a shortcut's
-write access, rotate `LOCATION_UPDATE_TOKEN` and redeploy; update the phone
-with the new token before re-enabling it.
+To stop updates, disable the personal automations.
 
 Apple references: [personal automations](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios)
 and [API requests in Shortcuts](https://support.apple.com/guide/shortcuts/request-your-first-api-apd58d46713f/ios).

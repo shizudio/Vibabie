@@ -208,6 +208,9 @@ const [file] = positional()
 if (!file) {
   fail('Usage: node add-portrait.js <image|url> [--alt "..."] [--video <file|url>] [--date YYYY-MM-DD]\n     or: node add-portrait.js --attach-video <file|url> [--to <index|date>] [--force]')
 }
+if (!flag('alt')) {
+  fail('Pass --alt. Describe what is in the picture, not the person\'s name. The check is add-portrait.js.')
+}
 
 const source = await localCopy(file, 'image', IMAGE_MAX_BYTES)
 const remote = isUrl(file)
@@ -249,7 +252,6 @@ writeManifest(data)
 
 console.log(`\n  ${out}  ${info.width}x${info.height}  ${(info.size / 1024).toFixed(0)}KB`)
 if (videoInfo) console.log(`  ${join(DIR, basename(entry.video))}  ${videoInfo.detail}  ${mb(videoInfo.bytes)}`)
-if (!entry.alt) console.log('\n  No --alt given. Add one in the manifest: it is what a screen reader reads.')
 if (!entry.video) {
   const prev = data.portraits[1]
   console.log('\n  No --video given, so hovering this portrait does nothing. That is fine if there is no clip.')

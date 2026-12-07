@@ -1,0 +1,167 @@
+[
+  {
+    "file": "ai.css",
+    "selector": ".sys-card-how-label",
+    "property": "color"
+  },
+  {
+    "file": "art.css",
+    "selector": ".deck-caption-title",
+    "property": "color"
+  },
+  {
+    "file": "art.css",
+    "selector": ".rail-fill",
+    "property": "background"
+  },
+  {
+    "file": "contact.css",
+    "selector": ".form-error",
+    "property": "color"
+  },
+  {
+    "file": "contact.css",
+    "selector": ".success-back",
+    "property": "color"
+  },
+  {
+    "file": "cosmos.css",
+    "selector": ".cosmos-view-all",
+    "property": "color"
+  },
+  {
+    "file": "cosmos.css",
+    "selector": ".imagine-cmd",
+    "property": "color"
+  },
+  {
+    "file": "flowers.css",
+    "selector": ".flower-anatomy-core strong",
+    "property": "color"
+  },
+  {
+    "file": "flowers.css",
+    "selector": ".flower-essay em",
+    "property": "color"
+  },
+  {
+    "file": "flowers.css",
+    "selector": ".flower-title",
+    "property": "color"
+  },
+  {
+    "file": "index.css",
+    "selector": ".placard-art .placard-eyebrow",
+    "property": "color"
+  },
+  {
+    "file": "index.css",
+    "selector": "#easel-editor .ee-copy",
+    "property": "background"
+  },
+  {
+    "file": "index.css",
+    "selector": "#easel-editor .ee-title",
+    "property": "color"
+  },
+  {
+    "file": "perena-v2.css",
+    "selector": ".ed-credit-handle",
+    "property": "color"
+  },
+  {
+    "file": "perena-v2.css",
+    "selector": ".ed-label",
+    "property": "color"
+  },
+  {
+    "file": "perena-v2.css",
+    "selector": ".ed-metric-num",
+    "property": "color"
+  },
+  {
+    "file": "perena-v2.css",
+    "selector": ".ed-pullquote",
+    "property": "border-left"
+  },
+  {
+    "file": "perena-v2.css",
+    "selector": ".ed-pullquote",
+    "property": "color"
+  },
+  {
+    "file": "perena.css",
+    "selector": ".case-achievement-list li::before",
+    "property": "color"
+  },
+  {
+    "file": "perena.css",
+    "selector": ".case-credit-handle",
+    "property": "color"
+  },
+  {
+    "file": "perena.css",
+    "selector": ".case-stat-num",
+    "property": "color"
+  },
+  {
+    "file": "project.css",
+    "selector": ".project-visit",
+    "property": "color"
+  },
+  {
+    "file": "record.css",
+    "selector": ".record-view-all",
+    "property": "color"
+  },
+  {
+    "file": "style.css",
+    "selector": ".divider",
+    "property": "background"
+  },
+  {
+    "file": "style.css",
+    "selector": ".loader-hint",
+    "property": "color"
+  },
+  {
+    "file": "style.css",
+    "selector": ".loader-num",
+    "property": "color"
+  },
+  {
+    "file": "style.css",
+    "selector": ".vinyl-widget-chevron",
+    "property": "color"
+  },
+  {
+    "file": "tool.css",
+    "selector": ".tool-body code",
+    "property": "color"
+  },
+  {
+    "file": "tool.css",
+    "selector": ".tool-body em, .tool-body i",
+    "property": "color"
+  },
+  {
+    "file": "tool.css",
+    "selector": ".tool-github",
+    "property": "border-left"
+  },
+  {
+    "file": "vinyl.css",
+    "selector": ".vinyl-label",
+    "property": "background"
+  },
+  {
+    "file": "work.css",
+    "selector": ".ai-card-icon",
+    "property": "color"
+  },
+  {
+    "file": "work.css",
+    "selector": ".catalog-ai-icon",
+    "property": "color"
+  }
+]
