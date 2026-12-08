@@ -433,8 +433,6 @@ async function init(stage, signal) {
   const layer = document.getElementById('heroFieldLayer')
   const introWrap = document.getElementById('heroStageIntro')
   const staticGrid = document.getElementById('heroStatic')
-  const pauseBtn = document.getElementById('heroFieldPause')
-  const recenterBtn = document.getElementById('heroFieldRecenter')
   const allBtn = document.getElementById('heroFieldAll')
   const dialog = document.getElementById('heroAll')
   const dialogGrid = document.getElementById('heroAllGrid')
@@ -539,7 +537,6 @@ async function init(stage, signal) {
   let revealScale = 1
   let fieldOn = false      // field visible at all, so micro motion is worth running
   let active = false       // steering allowed right now
-  let paused = false
   let pointerIn = false
   let overWork = false
   let overUi = false
@@ -717,7 +714,7 @@ async function init(stage, signal) {
   }
 
   const blocked = () =>
-    paused || dialog.open || document.hidden ||
+    dialog.open || document.hidden ||
     document.getElementById('art-lightbox')?.classList.contains('open')
 
   const setActive = (v) => {
@@ -920,9 +917,12 @@ async function init(stage, signal) {
     const p = nearest()
     if (!p || p.el === rover) return
     const hadFocus = rover && document.activeElement === rover
-    if (rover) rover.tabIndex = -1
+    if (rover) { rover.tabIndex = -1; rover.removeAttribute('aria-describedby') }
     rover = p.el
     rover.tabIndex = 0
+    // The one tab stop carries the instructions, so they are read when a
+    // screen reader lands in the field, not repeated on every work.
+    rover.setAttribute('aria-describedby', 'heroFieldHelp')
     if (hadFocus) rover.focus({ preventScroll: true })
   }
 
@@ -1046,14 +1046,7 @@ async function init(stage, signal) {
   on(document, 'visibilitychange', kick)
 
   // ── controls ──
-  on(pauseBtn, 'click', () => {
-    paused = !paused
-    pauseBtn.setAttribute('aria-pressed', String(paused))
-    pauseBtn.textContent = paused ? 'Resume motion' : 'Pause motion'
-    stage.classList.toggle('is-paused', paused)
-    kick()
-  })
-  // Home, in whichever copy of the field is nearest, so Recenter never
+  // Home, in whichever copy of the field is nearest, so the Home key never
   // travels further than half a field.
   const nearestHome = () => {
     if (!period.x) return home
@@ -1062,7 +1055,6 @@ async function init(stage, signal) {
       y: home.y + Math.round((cam.y - home.y) / period.y) * period.y,
     }
   }
-  on(recenterBtn, 'click', () => { const h = nearestHome(); glideTo(h.x, h.y) })
   on(allBtn, 'click', () => { fillGrid(dialogGrid, true); dialog.showModal() })
   on(dialogClose, 'click', () => dialog.close())
   on(dialog, 'click', (e) => { if (e.target === dialog) dialog.close() })
@@ -1094,7 +1086,9 @@ async function init(stage, signal) {
   })
 
   // ── mode ──
-  const cue = document.getElementById('heroFieldCue')
+  // The pointer half of the cue changes with the mode; the keyboard half is
+  // shown instead whenever a work in the field has keyboard focus.
+  const cue = document.querySelector('.hero-field-cue-pointer')
   const cueSteer = cue?.textContent
   const resetIntro = () => {
     introWrap.style.transform = introWrap.style.opacity = ''

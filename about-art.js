@@ -1,6 +1,7 @@
 import { getLightbox } from './about-lightbox.js'
 import { morphOpen } from './lightbox-morph.js'
 import { initArtRailWheel } from './about-art-wheel.js'
+import { initArtDrift, driftEnabled } from './about-art-drift.js'
 
 /**
  * about-art.js — "Artworks" rail on the About page.
@@ -30,23 +31,16 @@ import { initArtRailWheel } from './about-art-wheel.js'
  * before awaiting, so a re-run against an already-populated rail is a no-op.
  */
 
-// The head is one row of two peers — "Artworks" at 11, the "All art" link at
-// 12 — picking up where the work tiles left off (hero 0–4, work head 5–6,
-// work tiles 7–10). The cards then open at 13.
-const STAGGER_START = 13
-
-// ...but the wave is capped after the fourth card. Roughly four cards are on
-// screen at once, so anything past that has already finished animating by the
-// time it is scrolled into view; without the cap a longer manifest would push
-// the room heading below into a multi-second delay for no visible gain.
-const STAGGER_MAX_STEPS = 3
 
 
 function buildCard(art, i) {
   const card = document.createElement('button')
   card.type = 'button'
-  card.className = 'about-art-card fade-up'
-  card.style.setProperty('--i', STAGGER_START + Math.min(i, STAGGER_MAX_STEPS))
+  card.className = 'about-art-card'
+  // Arrives as it comes into view (about-reveal.js) — unless the rail drifts,
+  // in which case the carousel's spin-in is the entry, and a per-card fade
+  // would only leave blanks in a rail that is moving faster than it.
+  if (!driftEnabled()) card.dataset.reveal = ''
   card.dataset.aboutArtInjected = 'true'
   // Image-only: the painting carries the card. Title and description live in
   // the lightbox instead, which is what a click opens.
@@ -149,8 +143,22 @@ async function render() {
 
   const frag = document.createDocumentFragment()
   pieces.forEach((art, i) => frag.appendChild(buildCard(art, i)))
+  // A second copy of the set makes the rail endless (about-art-drift.js loops
+  // back by one set width). Copies are real cards, so a click on one opens
+  // from where it sits, but they are hidden from assistive tech and the tab
+  // order: the list is read and tabbed through once.
+  if (driftEnabled()) {
+    pieces.forEach((art, i) => {
+      const copy = buildCard(art, i)
+      copy.dataset.loopCopy = ''
+      copy.setAttribute('aria-hidden', 'true')
+      copy.tabIndex = -1
+      frag.appendChild(copy)
+    })
+  }
   rail.appendChild(frag)
   rail.dataset.aboutArtState = 'ready'
+  initArtDrift(rail)
 
   // Second, cheap call: the rail now has a real scrollWidth, so re-seed the
   // controller's cached geometry rather than leaving it to the first wheel tick.

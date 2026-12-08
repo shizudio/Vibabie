@@ -15,7 +15,8 @@
  *     of extra scroll height and its content stays fixed on screen while the
  *     visitor scrolls through it. That is the dwell — time in front of the
  *     paintings — and it is ALL the pin does. Scroll progress does not drive
- *     the rail; the owner ruled that auto-carousel out.
+ *     the rail. (The rail does drift on its own clock — about-art-drift.js —
+ *     but page scroll never drives it.)
  *   - The rail moves only when the visitor moves it: the hover glide in the
  *     side zones (with a neutral strip at the centre), or a direct swipe.
  *   - The gentle per-section pauses are CSS scroll-snap (y proximity), which

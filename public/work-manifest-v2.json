@@ -7,7 +7,8 @@
     "year": "2026",
     "href": "coffee.html",
     "external": false,
-    "about": 1
+    "about": 1,
+    "repo": "shizudio/Shizudio-Coffee"
   },
   {
     "src": "work/solkimono/solkimono.webp",
@@ -16,7 +17,8 @@
     "role": "Product, Brand & Web",
     "year": "2026 –",
     "href": "https://solkimono.fun",
-    "external": true
+    "external": true,
+    "repo": "shizudio/breakpoint-kimono"
   },
   {
     "src": "work/perena/thumbnail.webp",
@@ -26,7 +28,8 @@
     "year": "2024 –",
     "href": "perena.html",
     "external": false,
-    "about": 3
+    "about": 3,
+    "repo": "shizudio/perenaui"
   },
   {
     "src": "work/sanctum/tile.webp",
@@ -36,7 +39,8 @@
     "year": "2026",
     "href": "sanctum.html",
     "external": false,
-    "hoverVideo": "work/sanctum/teaser.mp4"
+    "hoverVideo": "work/sanctum/teaser.mp4",
+    "repo": "shizudio/sanctum-pack-opening"
   },
   {
     "src": "work/solmi/p01.webp",
@@ -46,7 +50,8 @@
     "year": "2026",
     "href": "solmi.html",
     "external": false,
-    "about": 2
+    "about": 2,
+    "repo": "shizudio/solmi"
   },
   {
     "src": "work/stoneflower/p01.webp",
@@ -57,7 +62,8 @@
     "href": "stoneflower.html",
     "external": false,
     "current": true,
-    "about": 4
+    "about": 4,
+    "repo": "shizudio/house-of-perena"
   },
   {
     "src": "work/sanc-nine/thumbnail.webp",
@@ -66,6 +72,7 @@
     "role": "Event Production & Design",
     "year": "2026",
     "href": "sanc-nine.html",
-    "external": false
+    "external": false,
+    "repo": "shizudio/sanc-nine-lucky-draw"
   }
 ]

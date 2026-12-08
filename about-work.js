@@ -18,15 +18,13 @@
 // Four, so the two-up grid reads as a clean 2x2 with no hole in the second row.
 const MAX_TILES = 4
 
-// The hero's fade-up stagger uses --i 0–4. The section head is one row of two
-// peers — "Selected work" at 5, the "All work" link at 6 — so the tiles close
-// the same wave at 7–10.
-const STAGGER_START = 7
 
 function buildTile(project, i) {
   const tile = document.createElement('a')
-  tile.className = 'about-work-tile fade-up'
-  tile.style.setProperty('--i', STAGGER_START + i)
+  tile.className = 'about-work-tile'
+  // Arrives as it scrolls into view (about-reveal.js), not on page load:
+  // the section sits below 2.6 screens of hero.
+  tile.dataset.reveal = ''
   tile.dataset.aboutWorkInjected = 'true'
   tile.href = project.href && project.href !== '#' ? project.href : 'work.html'
   tile.setAttribute('aria-label', project.title || 'View project')

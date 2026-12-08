@@ -42,17 +42,25 @@
          grid. Tuning lives at the top of about-field.js. -->
     <section class="hero-stage" id="heroStage">
       <div class="hero-stage-pin">
-        <div class="hero-field" id="heroField" role="region" aria-label="Artwork field" aria-roledescription="pannable gallery">
+        <div class="hero-field" id="heroField" role="region" aria-label="Artwork field" aria-roledescription="pannable gallery" aria-describedby="heroFieldHelp">
+          <!-- How to move around, for screen readers. The visible cue below is
+               a short reminder for whichever input is in use, so it is hidden
+               from them rather than read twice. -->
+          <p class="sr-only" id="heroFieldHelp">An endless field of artworks. Use the arrow keys to move around it and Home to return to the middle. Tab reaches the work nearest the middle; press Enter to open it. On a touch screen, swipe sideways, or press and hold and then drag. The next Tab stop lists every work.</p>
           <div class="hero-field-view">
             <div class="hero-field-layer" id="heroFieldLayer"></div>
           </div>
 
           <div class="hero-field-ui">
-            <p class="hero-field-cue" id="heroFieldCue">Move toward the edges to explore</p>
+            <p class="hero-field-cue" id="heroFieldCue" aria-hidden="true">
+              <span class="hero-field-cue-pointer">Move toward the edges to explore</span>
+              <span class="hero-field-cue-keys">Arrow keys to explore · Enter to open</span>
+            </p>
             <div class="hero-field-controls">
-              <button type="button" class="hero-field-btn" id="heroFieldPause" aria-pressed="false">Pause motion</button>
-              <button type="button" class="hero-field-btn" id="heroFieldRecenter">Recenter</button>
-              <button type="button" class="hero-field-btn" id="heroFieldAll">View all</button>
+              <!-- Off screen until it has keyboard focus, like a skip link: the
+                   one way to reach every work as a plain list, which a screen
+                   reader or keyboard user needs and a mouse user does not. -->
+              <button type="button" class="hero-field-btn hero-field-skip" id="heroFieldAll">View all artworks as a list</button>
             </div>
           </div>
         </div>
@@ -87,7 +95,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Currently</span>
-                <span class="detail-value">Shipping <a class="detail-link" href="https://solkimono.fun" target="_blank" rel="noopener">Solkimono.fun</a></span>
+                <span class="detail-value">Shipping <a class="detail-link" href="coffee.html" data-shipping data-i18n-skip title="The project I pushed to most recently">A Coffee Machine</a></span>
               </div>
             </div>
           </div>
@@ -161,8 +169,8 @@
 
     <section class="about-work">
       <div class="about-work-head">
-        <h2 class="page-label fade-up" style="--i:5">Selected work</h2>
-        <a class="about-work-all fade-up" style="--i:6" href="work.html">All works <span class="about-work-arrow" aria-hidden="true">&rarr;</span></a>
+        <h2 class="page-label" data-reveal>Selected work</h2>
+        <a class="about-work-all" data-reveal href="work.html">All works <span class="about-work-arrow" aria-hidden="true">&rarr;</span></a>
       </div>
 
       <div class="about-work-grid" id="aboutWorkGrid"></div>
@@ -174,8 +182,8 @@
            sideways (about-art-wheel.js). On mobile it is a plain block. -->
       <div class="about-art-pin">
         <div class="about-work-head">
-          <h2 class="page-label fade-up" style="--i:11">Artworks</h2>
-          <a class="about-work-all fade-up" style="--i:12" href="art.html">All art <span class="about-work-arrow" aria-hidden="true">&rarr;</span></a>
+          <h2 class="page-label" data-reveal>Artworks</h2>
+          <a class="about-work-all" data-reveal href="art.html">All art <span class="about-work-arrow" aria-hidden="true">&rarr;</span></a>
         </div>
 
         <div class="about-art-rail" id="aboutArtRail"></div>
@@ -184,11 +192,11 @@
 
     <section class="about-room">
       <div class="about-work-head">
-        <h2 class="page-label fade-up" style="--i:17">Play with my Canvas</h2>
-        <a class="about-work-all fade-up" style="--i:18" href="play.html">Full screen <span class="about-work-arrow" aria-hidden="true">&rarr;</span></a>
+        <h2 class="page-label" data-reveal>Play with my Canvas</h2>
+        <a class="about-work-all" data-reveal href="play.html">Full screen <span class="about-work-arrow" aria-hidden="true">&rarr;</span></a>
       </div>
 
-      <div class="about-room-frame">
+      <div class="about-room-frame" data-reveal>
         <div class="about-room-rotate" role="status">
           <img class="about-room-device" src="Art/web/Pivot%20After.webp" alt="" aria-hidden="true">
           <strong>Turn your phone sideways</strong>
@@ -200,12 +208,12 @@
   </main>
 
   <footer class="about-footer" aria-label="Footer">
-    <a class="about-footer-email" href="mailto:shizudio.eth@gmail.com">shizudio.eth@gmail.com</a>
-    <a href="work.html">Design</a>
-    <a href="/field-notes">Field Notes</a>
-    <a href="https://www.instagram.com/shizudio" target="_blank" rel="noopener">Instagram</a>
-    <a href="https://x.com/shizudio" target="_blank" rel="noopener">X</a>
-    <a href="https://github.com/shizudio" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a class="about-footer-email" data-reveal href="mailto:shizudio.eth@gmail.com">shizudio.eth@gmail.com</a>
+    <a data-reveal href="work.html">Design</a>
+    <a data-reveal href="/field-notes">Field Notes</a>
+    <a data-reveal href="https://www.instagram.com/shizudio" target="_blank" rel="noopener">Instagram</a>
+    <a data-reveal href="https://x.com/shizudio" target="_blank" rel="noopener">X</a>
+    <a data-reveal href="https://github.com/shizudio" target="_blank" rel="noopener noreferrer">GitHub</a>
   </footer>
 
   <div class="art-lightbox" id="art-lightbox" aria-hidden="true">
@@ -220,11 +228,13 @@
   <script type="module" src="about-work.js"></script>
   <script type="module" src="about-bio.js"></script>
   <script type="module" src="about-location.js"></script>
+  <script type="module" src="about-shipping.js"></script>
   <script type="module" src="about-portrait.js"></script>
   <script type="module" src="about-hero-lock.js"></script>
   <script type="module" src="about-field.js"></script>
   <script type="module" src="about-art.js"></script>
   <script type="module" src="about-peek.js"></script>
+  <script type="module" src="about-reveal.js"></script>
   <script type="module" src="vinyl-widget.js"></script>
   <script type="module" src="i18n.js"></script>
 </body>
