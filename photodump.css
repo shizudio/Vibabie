@@ -35,7 +35,6 @@ html:has(.photodump-body), .photodump-body { height: 100%; overflow: hidden; ove
 .pd-map-controls { position: absolute; z-index: 2; right: 20px; bottom: max(36px, env(safe-area-inset-bottom)); display: grid; background: rgba(255,255,255,.96); }
 .pd-map-controls button { min-width: 44px; border: 0; background: transparent; font: 500 14px var(--font-description); }
 .pd-map-controls button + button { border-top: 1px solid var(--border); }
-.pd-map-controls button:first-child, .pd-map-controls button:nth-child(2) { font-size: 22px; }
 .pd-map-empty { position: absolute; z-index: 1; top: 45%; left: 50%; width: min(440px, calc(100% - 48px)); transform: translate(-50%, -50%); padding: 24px 28px; background: rgba(255,255,255,.95); text-align: center; pointer-events: none; }
 .pd-map-empty h2 { margin: 0 0 8px; font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 400; letter-spacing: -.025em; }
 .pd-map-empty p { margin: 0; color: var(--stone); font-size: 1.125rem; }

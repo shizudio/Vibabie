@@ -11,15 +11,16 @@ const dateLong = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long',
 const dateShort = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const monthLong = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long', timeZone: 'UTC' })
 /* ANIMATION STORYBOARD — first visit only; refresh and zoom never replay it.
- *  ready   data settled + first map tiles ready (2400ms safety fallback)
+ *  ready   data settled + first map tiles ready + camera on the current city
+ *          (2400ms safety fallback)
  *    0ms   paper veil begins its 1200ms dissolve
  *  180ms   framed photo pins emerge
  *  320ms   map controls finish their quieter entrance
  */
 const ENTRY = { fallback: 2400 }
-const entry = { dataReady: false, tilesReady: false, revealed: false }
+const entry = { dataReady: false, tilesReady: false, hereReady: false, revealed: false }
 function revealMap(force = false) {
-  if (entry.revealed || (!force && !(entry.dataReady && entry.tilesReady))) return
+  if (entry.revealed || (!force && !(entry.dataReady && entry.tilesReady && entry.hereReady))) return
   entry.revealed = true
   clearTimeout(entryFallback)
   document.body.classList.add('pd-entered')
@@ -131,13 +132,37 @@ function setView(view) {
   if (view === 'map') map.resize()
 }
 
-function fitPhotos() {
-  const located = state.photos.filter(photo => 'latitude' in photo)
+function fitTo(photos, animate = false) {
+  const located = photos.filter(photo => 'latitude' in photo)
   const frameSize = desktopPins.matches ? 136 : 72
   if (located.length) {
     const bounds = located.reduce((box, photo) => box.extend([photo.longitude, photo.latitude]), new maplibregl.LngLatBounds())
-    map.fitBounds(bounds, { padding: { top: frameSize + 48, bottom: 60, left: frameSize / 2 + 32, right: frameSize / 2 + 32 }, maxZoom: 11, animate: false })
+    map.fitBounds(bounds, { padding: { top: frameSize + 48, bottom: 60, left: frameSize / 2 + 32, right: frameSize / 2 + 32 }, maxZoom: 11, animate, duration: 1400 })
   } else map.jumpTo({ center: [15, 22], zoom: 1 })
+}
+function fitPhotos() { fitTo(state.photos) }
+
+// On arrival the map opens on the city Shina is in now — the same city the
+// About page shows, published by her phone to /api/location. It matches the
+// photographs' geocoded cities; with no photographs there yet, or if the
+// visitor has already moved the map, it leaves the view on every place.
+const hereReady = fetch('/api/location', { cache: 'no-store', credentials: 'omit' })
+  .then(response => (response.ok ? response.json() : null))
+  .catch(() => null)
+let mapTouched = false
+map.on('movestart', event => { if (event.originalEvent) mapTouched = true })
+const cityId = name => name.normalize('NFC').toLocaleLowerCase('en').replace(/\s+(city|shi)$|市$/u, '').replace(/[^\p{L}\p{N}]/gu, '')
+async function focusHere(signal) {
+  const here = await hereReady
+  if (typeof here?.city !== 'string' || !here.city.trim() || signal.aborted) return
+  const want = cityId(here.city)
+  const country = typeof here.countryCode === 'string' ? `${here.countryCode.toUpperCase()}\n` : ''
+  // Cities are geocoded after the photographs load; give that a moment, but
+  // never hold the entrance for long.
+  await Promise.race([citiesReady, new Promise(resolve => setTimeout(resolve, 1800))])
+  if (signal.aborted || mapTouched) return
+  const photos = state.photos.filter(photo => 'latitude' in photo && photo.city && cityId(photo.city) === want && (!country || photo.cityKey.startsWith(country)))
+  if (photos.length) fitTo(photos, entry.revealed && !reducedMotion.matches)
 }
 
 function photoButton(photo) {
@@ -245,12 +270,16 @@ async function refresh() {
     const photos = await loadPhotos({ signal: controller.signal })
     if (state.controller !== controller) return
     state.photos = photos
+    const first = !state.loaded
     state.loaded = true
     citiesReady = resolveCities(photos, controller.signal)
     renderPhotos()
+    if (first) focusHere(controller.signal).finally(() => { entry.hereReady = true; revealMap() })
+    else entry.hereReady = true
     $('pd-last-updated').textContent = `Updated ${new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(new Date())}`
   } catch (error) {
     if (state.controller !== controller) return
+    entry.hereReady = true
     $('pd-message').hidden = false
     $('pd-retry').hidden = false
     $('pd-message-text').textContent = state.loaded ? 'The collection couldn’t refresh. Your last view is still here.' : 'The photographs couldn’t load. Please try again.'
@@ -644,6 +673,4 @@ $('pd-stack-button').addEventListener('click', () => setView('stack'))
 $('pd-refresh').addEventListener('click', refresh)
 $('pd-retry').addEventListener('click', refresh)
 $('pd-fit').addEventListener('click', fitPhotos)
-$('pd-zoom-in').addEventListener('click', () => map.zoomIn({ duration: 250 }))
-$('pd-zoom-out').addEventListener('click', () => map.zoomOut({ duration: 250 }))
 await refresh()

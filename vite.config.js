@@ -12,6 +12,11 @@ export default defineConfig({
         target: process.env.PHOTODUMP_API_ORIGIN || 'https://shizudio.me',
         changeOrigin: true,
       },
+      // Read-only current city, so the photo map can open on it in dev too.
+      '/api/location': {
+        target: process.env.PHOTODUMP_API_ORIGIN || 'https://shizudio.me',
+        changeOrigin: true,
+      },
     },
   },
   build: {
