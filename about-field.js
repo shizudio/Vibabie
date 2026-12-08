@@ -64,8 +64,14 @@ export const TUNE = {
   // Focus pull: the intro goes out of focus as it recedes, and the field
   // comes into focus as it arrives. px of blur at the strongest; 0 turns
   // either off. The field is sharp from fieldSharpAt on.
+  //
+  // The field's blur is OFF on purpose. Its view holds every moving tile, so
+  // a filter there is re-rendered across the whole screen on every frame of
+  // the zoom — that was the scroll lag. The intro's blur is cheap: its content
+  // is still, and the radius moves in whole-px steps (setBlur), so the GPU
+  // reuses the blurred picture while only its transform changes.
   blurIntro: 10,
-  blurField: 14,
+  blurField: 0,
   fieldSharpAt: 0.58,
 
   // Steering. Pointer position is normalised per axis: 0 at centre, 1 at edge.
@@ -106,7 +112,7 @@ export const COMPACT = {
   introFadeEnd: 0.2,    // the landing is gone by here
   introRise: 48,        // px it lifts as it fades
   blurIntro: 8,         // focus pull, as TUNE.blurIntro / blurField; lighter on
-  blurField: 9,         // phones, where blur costs more
+  blurField: 0,         // phones, where blur costs more (off: see TUNE.blurField)
   fieldSharpAt: 0.3,    // the field is in focus from here
   handoff: 0.17,
   fieldFadeStart: 0.1,
@@ -569,6 +575,7 @@ async function init(stage, signal) {
       // Near works pass over far ones if parallax ever brings them together.
       p.el.style.zIndex = String(Math.round(p.depth * 10))
       p.el.style.opacity = ''
+      p.el.__lo = undefined
       if (p.late) lateTiles.push(p.el)
       p.el.hidden = false
       const s = p.el.style
@@ -618,7 +625,10 @@ async function init(stage, signal) {
   // settled page carries no filter at all.
   const view = field.querySelector('.hero-field-view')
   const setBlur = (el, px) => {
-    const v = px < 0.05 ? '' : `blur(${px.toFixed(2)}px)`
+    // Whole px only: every new radius re-renders the blur, so the radius
+    // steps about ten times across the transition instead of every frame.
+    const r = Math.round(px)
+    const v = r < 1 ? '' : `blur(${r}px)`
     if (el.__b === v) return
     el.__b = v
     el.style.filter = v
@@ -680,8 +690,11 @@ async function init(stage, signal) {
     const s = lerp(1, TUNE.introScaleTo, smooth(ramp(p, 0, TUNE.introScaleEnd)))
     const fadeEnd = Math.min(TUNE.introFadeEnd, TUNE.handoff)
     const o = 1 - smooth(ramp(p, Math.min(TUNE.introFadeStart, fadeEnd - 0.01), fadeEnd))
-    introWrap.style.transform = s === 1 ? '' : `scale(${s.toFixed(4)})`
-    introWrap.style.opacity = o === 1 ? '' : o.toFixed(3)
+    // Only written when changed: an unchanged write still restyles.
+    const iv = s === 1 ? '' : `scale(${s.toFixed(4)})`
+    if (introWrap.style.transform !== iv) introWrap.style.transform = iv
+    const io = o === 1 ? '' : o.toFixed(3)
+    if (introWrap.style.opacity !== io) introWrap.style.opacity = io
     // Out of focus as it shrinks away; fully blurred by the time it is gone.
     // No filter while a layer is invisible: blur is not free.
     setBlur(introWrap, o > 0 ? TUNE.blurIntro * smooth(ramp(p, 0.08, fadeEnd)) : 0)
@@ -691,9 +704,10 @@ async function init(stage, signal) {
     setBlur(view, fo > 0 ? TUNE.blurField * (1 - smooth(ramp(p, TUNE.fieldFadeStart, TUNE.fieldSharpAt))) : 0)
     const exit = exitOf(r, TUNE)
     revealScale = lerp(TUNE.fieldScaleFrom, 1, smooth(p)) * lerp(1, TUNE.exitScale, exit)
-    field.style.opacity = fo.toFixed(3)
+    const fov = fo.toFixed(3)
+    if (field.style.opacity !== fov) field.style.opacity = fov
     const lo = smooth(ramp(p, TUNE.introFadeEnd - 0.08, TUNE.handoff + 0.06)).toFixed(3)
-    for (const el of lateTiles) el.style.opacity = lo
+    for (const el of lateTiles) if (el.__lo !== lo) { el.__lo = lo; el.style.opacity = lo }
     applyCamera()
 
     // One of the two is interactive at any moment, never both.

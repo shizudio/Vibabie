@@ -2,8 +2,8 @@
  * about-art-drift.js — the Artworks rail as an endless carousel.
  *
  * Entry: when the section reaches the middle of the screen (the same line the
- * other sections arrive on, see about-reveal.js) the rail spins in fast and
- * eases down into a slow, continuous drift. The drift never ends: about-art.js
+ * other sections arrive on, see about-reveal.js) the rail starts from still
+ * and rolls up to one slow, constant speed it keeps. The drift never ends: about-art.js
  * appends a second copy of the paintings, and when the first copy has fully
  * passed, the scroll position jumps back by exactly one set — the two frames
  * are identical, so the loop has no seam.
@@ -24,9 +24,11 @@
  * Everything is passive. Nothing here can block a scroll.
  */
 
-const CRUISE = 34        // px/s, the endless drift
-const ENTRY = 1100       // px/s, the spin the rail arrives with
-const ENTRY_TAU = 0.55   // s, how quickly the spin settles into the drift
+// 30px/s is half a pixel a frame at 60Hz and a quarter at 120Hz. Phones
+// scroll in whole pixels, so at a speed like 34 the steps came irregularly
+// (1, 0, 1, 1, 0...) and the roll read as jerky; at 30 they fall evenly.
+const CRUISE = 30        // px/s, the endless roll
+const START_TAU = 0.9    // s, the gentle roll-up on arrival
 const EASE_TAU = 0.35    // s, easing to a stop and back up when paused
 const RESUME_MS = 2200   // quiet time after a touch or swipe before resuming
 
@@ -94,8 +96,8 @@ export function initArtDrift(rail) {
     // Keyboard focus on a card holds it still so it can be read and opened.
     const paused = !!rail.querySelector(':focus-visible') || lightbox() || now < quietUntil
     const target = paused ? 0 : CRUISE
-    // The arrival spin decays on its own, slower curve; everything else eases.
-    const tau = v > CRUISE ? ENTRY_TAU : EASE_TAU
+    // Arrival rolls up slowly from still; a pause eases out and back in.
+    const tau = paused ? EASE_TAU : START_TAU
     v += (target - v) * (1 - Math.exp(-dt / tau))
     if (paused && v < 0.5) v = 0
 
@@ -118,7 +120,7 @@ export function initArtDrift(rail) {
       started = true
       pos = rail.scrollLeft
       written = pos
-      v = ENTRY
+      v = 0
     }
     if (inView) run()
   }, { rootMargin: '0px 0px -45% 0px', threshold: 0 })

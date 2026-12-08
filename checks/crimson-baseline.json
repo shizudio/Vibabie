@@ -15,12 +15,12 @@
     "property": "background"
   },
   {
-    "file": "contact.css",
+    "file": "contact-form.css",
     "selector": ".form-error",
     "property": "color"
   },
   {
-    "file": "contact.css",
+    "file": "contact-form.css",
     "selector": ".success-back",
     "property": "color"
   },
