@@ -6,7 +6,8 @@
     "role": "Product & Interaction Design",
     "year": "2026",
     "href": "coffee.html",
-    "external": false
+    "external": false,
+    "about": 1
   },
   {
     "src": "work/solkimono/solkimono.webp",
@@ -24,7 +25,8 @@
     "role": "Head of Growth",
     "year": "2024 –",
     "href": "perena.html",
-    "external": false
+    "external": false,
+    "about": 3
   },
   {
     "src": "work/sanctum/tile.webp",
@@ -43,7 +45,8 @@
     "role": "Product & Creative Direction",
     "year": "2026",
     "href": "solmi.html",
-    "external": false
+    "external": false,
+    "about": 2
   },
   {
     "src": "work/stoneflower/p01.webp",
@@ -53,7 +56,8 @@
     "year": "2026 –",
     "href": "stoneflower.html",
     "external": false,
-    "current": true
+    "current": true,
+    "about": 4
   },
   {
     "src": "work/sanc-nine/thumbnail.webp",

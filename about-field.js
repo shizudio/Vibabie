@@ -39,7 +39,14 @@ import { morphOpen } from './lightbox-morph.js'
 export const TUNE = {
   // Scroll, in viewport heights.
   revealVh: 1.0,        // scroll that takes the intro to the full field
-  holdVh: 0.6,          // revealVh + holdVh must match COMPACT.scrollVh and the
+  holdVh: 0.6,
+  // Leaving: scrolling on towards Selected work zooms the field out further
+  // as it goes. Measured in screens scrolled from the top of the stage; the
+  // pin starts to scroll away at revealVh + holdVh (1.6) and is fully
+  // feathered out by 2.2.
+  exitFrom: 1.2,
+  exitTo: 2.2,
+  exitScale: 0.6,       // how far it shrinks by the end, on top of the reveal          // revealVh + holdVh must match COMPACT.scrollVh and the
                         // 260vh reserved for the stage in about.css          // pinned scroll after the reveal before the stage releases
 
   // The intro group. Progress runs 0 → 1 across revealVh.
@@ -54,6 +61,12 @@ export const TUNE = {
   fieldFadeStart: 0.04, // first works appear while the intro is still large
   fieldFadeEnd: 0.5,
   fieldScaleFrom: 1.3,  // the field settles from this zoom to 1
+  // Focus pull: the intro goes out of focus as it recedes, and the field
+  // comes into focus as it arrives. px of blur at the strongest; 0 turns
+  // either off. The field is sharp from fieldSharpAt on.
+  blurIntro: 10,
+  blurField: 14,
+  fieldSharpAt: 0.58,
 
   // Steering. Pointer position is normalised per axis: 0 at centre, 1 at edge.
   steerFrom: 0.6,       // progress at which steering switches on (with handoff: mid zoom-out is fine)
@@ -92,6 +105,9 @@ export const COMPACT = {
   unitDiv: 48,          // one layout unit is viewport width / this (bigger works than desktop)
   introFadeEnd: 0.2,    // the landing is gone by here
   introRise: 48,        // px it lifts as it fades
+  blurIntro: 8,         // focus pull, as TUNE.blurIntro / blurField; lighter on
+  blurField: 9,         // phones, where blur costs more
+  fieldSharpAt: 0.3,    // the field is in focus from here
   handoff: 0.17,
   fieldFadeStart: 0.1,
   fieldFadeEnd: 0.26,
@@ -99,6 +115,11 @@ export const COMPACT = {
   zoomEnd: 0.66,        // ...and holds its smallest size from here to the release,
                         // which leaves a stretch of scroll to swipe around in
   scaleFrom: 1,
+  exitFrom: 1.25,       // as TUNE.exitFrom: screens scrolled from the stage's top
+  exitTo: 2.2,
+  exitScale: 0.74,      // past about 0.9 a tall phone sees beyond one copy of the
+                        // endless field and works appear at the edges; allowed here,
+                        // as the field is already on its way out
   scaleTo: 0.52,        // final zoom: roughly twice as many works across the screen.
                         // Keep it at or above 0.5, or a tall phone sees past one copy
                         // of the endless field and works pop in at the edges.
@@ -596,6 +617,20 @@ async function init(stage, signal) {
     stage.classList.toggle('is-handed', handed)
   }
 
+  // Blur, written only when it changes, and removed entirely at 0 so a
+  // settled page carries no filter at all.
+  const view = field.querySelector('.hero-field-view')
+  const setBlur = (el, px) => {
+    const v = px < 0.05 ? '' : `blur(${px.toFixed(2)}px)`
+    if (el.__b === v) return
+    el.__b = v
+    el.style.filter = v
+  }
+
+  // How far into leaving, 0..1, eased: the field zooms out by this as the
+  // page scrolls on past it. Reversible, like everything here.
+  const exitOf = (r, T) => smooth(ramp(-r.top / vh, T.exitFrom, T.exitTo))
+
   // ── reveal: scroll progress → styles ──
   const reveal = () => {
     const r = stage.getBoundingClientRect()
@@ -626,10 +661,15 @@ async function init(stage, signal) {
           if (el.__t !== tv) { el.__t = tv; el.style.translate = tv }
         }
       }
+      if (stage.classList.contains('is-moved')) {
+        for (const el of introParts) setBlur(el, o > 0 ? COMPACT.blurIntro * (1 - o) : 0)
+      }
       const fo = smooth(ramp(p, COMPACT.fieldFadeStart, COMPACT.fieldFadeEnd))
+      setBlur(view, fo > 0 ? COMPACT.blurField * (1 - smooth(ramp(p, COMPACT.fieldFadeStart, COMPACT.fieldSharpAt))) : 0)
       const fov = fo.toFixed(3)
       if (field.style.opacity !== fov) field.style.opacity = fov
       revealScale = lerp(COMPACT.scaleFrom, COMPACT.scaleTo, smooth(ramp(p, COMPACT.zoomStart, COMPACT.zoomEnd)))
+      revealScale *= lerp(1, COMPACT.exitScale, exitOf(r, COMPACT))
       applyCamera()
       setInteractive(p >= COMPACT.handoff)
       fieldOn = fo > 0.01 && visible > 0
@@ -645,9 +685,15 @@ async function init(stage, signal) {
     const o = 1 - smooth(ramp(p, Math.min(TUNE.introFadeStart, fadeEnd - 0.01), fadeEnd))
     introWrap.style.transform = s === 1 ? '' : `scale(${s.toFixed(4)})`
     introWrap.style.opacity = o === 1 ? '' : o.toFixed(3)
+    // Out of focus as it shrinks away; fully blurred by the time it is gone.
+    // No filter while a layer is invisible: blur is not free.
+    setBlur(introWrap, o > 0 ? TUNE.blurIntro * smooth(ramp(p, 0.08, fadeEnd)) : 0)
 
     const fo = smooth(ramp(p, TUNE.fieldFadeStart, TUNE.fieldFadeEnd))
-    revealScale = lerp(TUNE.fieldScaleFrom, 1, smooth(p))
+    // The field arrives soft and pulls into focus.
+    setBlur(view, fo > 0 ? TUNE.blurField * (1 - smooth(ramp(p, TUNE.fieldFadeStart, TUNE.fieldSharpAt))) : 0)
+    const exit = exitOf(r, TUNE)
+    revealScale = lerp(TUNE.fieldScaleFrom, 1, smooth(p)) * lerp(1, TUNE.exitScale, exit)
     field.style.opacity = fo.toFixed(3)
     const lo = smooth(ramp(p, TUNE.introFadeEnd - 0.08, TUNE.handoff + 0.06)).toFixed(3)
     for (const el of lateTiles) el.style.opacity = lo
@@ -658,7 +704,8 @@ async function init(stage, signal) {
 
     // Steering only with the reveal done and the field mostly on screen.
     fieldOn = fo > 0.01 && visible > 0
-    setActive(p >= TUNE.steerFrom && visible > 0.6)
+    // ...and not once it is well on its way out.
+    setActive(p >= TUNE.steerFrom && visible > 0.6 && exit < 0.35)
     kick()
   }
 
@@ -1051,6 +1098,7 @@ async function init(stage, signal) {
   const cueSteer = cue?.textContent
   const resetIntro = () => {
     introWrap.style.transform = introWrap.style.opacity = ''
+    for (const el of [introWrap, view, ...introParts]) { el.style.filter = ''; el.__b = undefined }
     for (const el of introParts) { el.style.opacity = el.style.translate = ''; el.__o = el.__t = undefined }
     stage.classList.remove('is-moved', 'is-cued')
     for (const k in varCache) delete varCache[k]

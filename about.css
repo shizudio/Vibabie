@@ -2148,7 +2148,7 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  --fade-bottom: calc(10vh + var(--release, 0) * 34vh);
+  --fade-bottom: calc(7vh + var(--release, 0) * 24vh);
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-bottom)), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-bottom)), transparent 100%);
 }
@@ -2201,7 +2201,7 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
   padding: 58px var(--page-gutter) 0;
   transform-origin: 50% calc(50% + 29px);
   pointer-events: none;
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
 }
 
 .hero-stage.is-steer .about-intro {
@@ -2238,7 +2238,7 @@ main:has(> .hero-stage.is-steer) { padding-top: 0; }
 .hero-stage.is-compact .about-intro { pointer-events: auto; }
 
 .hero-stage.is-compact .hero-stage-intro .portrait-frame,
-.hero-stage.is-compact .hero-stage-intro .about-deck { will-change: opacity, translate; }
+.hero-stage.is-compact .hero-stage-intro .about-deck { will-change: opacity, translate, filter; }
 .hero-stage.is-compact.is-moved .hero-stage-intro .portrait-frame { animation: none; }
 
 /* Once the field has taken over, touches go through the landing's box to the

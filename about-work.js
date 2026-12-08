@@ -1,10 +1,13 @@
 /**
  * about-work.js — "Selected work" strip on the About page.
  *
- * Renders the first four manifest entries as a 2x2 of 16:9 tiles between the
- * hero and the room. Driven entirely by public/work-manifest-v2.json, ordered
- * by standing — so "featured" is simply the top of the list, minus anything
- * unfinished. Nothing about the projects is hardcoded here.
+ * Renders four manifest entries as a 2x2 of 16:9 tiles between the hero and
+ * the room. Driven entirely by public/work-manifest-v2.json. Entries with an
+ * `about` number are the picks, in that order (1 first); this lets the About
+ * page feature different work from the top of the Design page. With none
+ * marked, it falls back to the top of the list, which is ordered by standing.
+ * Anything unfinished is left out either way. Nothing about the projects is
+ * hardcoded here.
  *
  * Soft-nav safe: about.html is in router.js's SOFT_NAV_PAGES, so <main> gets
  * replaced and this module is re-executed (cache-busted) on every arrival. It
@@ -98,9 +101,11 @@ async function render() {
   }
 
   // Nothing unfinished, and nothing without a thumbnail, in a showcase.
-  const featured = projects
-    .filter(p => p && p.src && !p.comingSoon)
-    .slice(0, MAX_TILES)
+  const shown = projects.filter(p => p && p.src && !p.comingSoon)
+  const picked = shown
+    .filter(p => Number.isFinite(p.about))
+    .sort((a, b) => a.about - b.about)
+  const featured = (picked.length ? picked : shown).slice(0, MAX_TILES)
 
   if (!featured.length) {
     grid.dataset.aboutWorkState = 'empty'
