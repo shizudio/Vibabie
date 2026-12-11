@@ -24,10 +24,11 @@
  * Everything is passive. Nothing here can block a scroll.
  */
 
-// 30px/s is half a pixel a frame at 60Hz and a quarter at 120Hz. Phones
-// scroll in whole pixels, so at a speed like 34 the steps came irregularly
-// (1, 0, 1, 1, 0...) and the roll read as jerky; at 30 they fall evenly.
-const CRUISE = 30        // px/s, the endless roll
+// 60px/s is exactly one pixel a frame at 60Hz and half a pixel at 120Hz.
+// Phones scroll in whole pixels, so speeds that are not an even share of a
+// pixel per frame step irregularly (1, 0, 1, 1, 0...) and read as jerky;
+// 60 (like 30 before it) falls evenly on both.
+const CRUISE = 60        // px/s, the endless roll
 const START_TAU = 0.9    // s, the gentle roll-up on arrival
 const EASE_TAU = 0.35    // s, easing to a stop and back up when paused
 const RESUME_MS = 2200   // quiet time after a touch or swipe before resuming
