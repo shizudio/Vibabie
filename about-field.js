@@ -106,23 +106,27 @@ export const MOTION = {
 
 // Mobile and narrow windows.
 export const COMPACT = {
-  scrollVh: 1.6,        // the whole sequence, landing to release, in screens of scroll.
-                        // 1 + this is reserved as 260vh in about.css: change both
+  scrollVh: 2.0,        // the whole sequence, landing to release, in screens of scroll.
+                        // 1 + this is reserved as 300vh in about.css: change both
   unitDiv: 48,          // one layout unit is viewport width / this (bigger works than desktop)
-  introFadeEnd: 0.2,    // the landing is gone by here
+  // The landing holds still for the first stretch of scroll, so a thumb can
+  // settle on it before anything moves, then leaves over a long, even fade:
+  // gone after 0.64 of a screen (it was 0.32, which read as leaving at once).
+  introFadeStart: 0.1,  // the landing starts to go here...
+  introFadeEnd: 0.32,   // ...and is gone by here
   introRise: 48,        // px it lifts as it fades
   blurIntro: 8,         // focus pull, as TUNE.blurIntro / blurField; lighter on
   blurField: 0,         // phones, where blur costs more (off: see TUNE.blurField)
   fieldSharpAt: 0.3,    // the field is in focus from here
-  handoff: 0.17,
-  fieldFadeStart: 0.1,
-  fieldFadeEnd: 0.26,
-  zoomStart: 0.18,      // the field starts zooming out here...
-  zoomEnd: 0.66,        // ...and holds its smallest size from here to the release,
+  handoff: 0.29,
+  fieldFadeStart: 0.2,
+  fieldFadeEnd: 0.38,
+  zoomStart: 0.3,       // the field starts zooming out here...
+  zoomEnd: 0.72,        // ...and holds its smallest size from here to the release,
                         // which leaves a stretch of scroll to swipe around in
   scaleFrom: 1,
-  exitFrom: 1.25,       // as TUNE.exitFrom: screens scrolled from the stage's top
-  exitTo: 2.2,
+  exitFrom: 1.65,       // as TUNE.exitFrom: screens scrolled from the stage's top
+  exitTo: 2.6,
   exitScale: 0.74,      // past about 0.9 a tall phone sees beyond one copy of the
                         // endless field and works appear at the edges; allowed here,
                         // as the field is already on its way out
@@ -655,7 +659,7 @@ async function init(stage, signal) {
     if (mode === 'compact') {
       progress = clamp(-r.top / (vh * COMPACT.scrollVh), 0, 1)
       const p = progress
-      const o = 1 - smooth(ramp(p, 0, COMPACT.introFadeEnd))
+      const o = 1 - smooth(ramp(p, COMPACT.introFadeStart, COMPACT.introFadeEnd))
       // Written straight onto the two pieces as opacity and translate, which
       // the compositor animates without repainting. .is-moved lifts the
       // entrance animation that would otherwise hold their opacity.

@@ -2169,10 +2169,14 @@ body:has(.art-lightbox.open) .about-actions {
    whatever is on screen there. If the stage grew afterwards (the script sets
    its exact height once the works are loaded), everything below would be
    pushed down by the difference, and a refresh anywhere past the hero landed
-   in Artworks. 260vh is one screen plus the 1.6 screens of scroll both
-   pinned modes use (TUNE.revealVh + TUNE.holdVh on desktop, COMPACT.scrollVh
-   on phones): keep it in step with them. */
+   in Artworks. 260vh is one screen plus the 1.6 screens of scroll the
+   desktop uses (TUNE.revealVh + TUNE.holdVh); phones take 300vh, for the 2.0
+   of COMPACT.scrollVh. The media queries mirror STEER_QUERY in
+   about-field.js: keep all of them in step. */
 @media not (prefers-reduced-motion: reduce) {
+  .hero-stage:not(.is-static):not(.is-empty) { height: 300vh; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .hero-stage:not(.is-static):not(.is-empty) { height: 260vh; }
 }
 .hero-field,
