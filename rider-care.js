@@ -33,13 +33,13 @@ export function initializeSimulator(root = document) {
     set('reward-value', number.format(result.reward));
     set('remaining-value', number.format(result.remaining));
     set('time-detail', `${integer.format(data.orders)} 单 × ${data.minutes} 分钟 ÷ 60`);
-    set('reward-detail', `理论效率价值的 ${data.allocation}%`);
+    set('reward-detail', `贡献者共享奖励池 · 总价值的 ${data.allocation}%`);
     set('allocation-total', `¥${number.format(result.value)}`);
     set('reward-percent', `${data.allocation}%`);
     set('remaining-percent', `${100 - data.allocation}%`);
     element('reward-bar').style.width = `${data.allocation}%`;
     element('remaining-bar').style.width = `${100 - data.allocation}%`;
-    element('allocation-bar').setAttribute('aria-label', `贡献奖励池占${data.allocation}%，剩余理论效率价值占${100 - data.allocation}%`);
+    element('allocation-bar').setAttribute('aria-label', `骑手贡献奖励占${data.allocation}%，平台剩余理论收益占${100 - data.allocation}%`);
     set('impact', `一条经验被复用 ${integer.format(data.orders)} 次，可累计节省 ${integer.format(data.orders * data.minutes)} 分钟非驾驶时间。`);
   }
   form.addEventListener('input', update);
