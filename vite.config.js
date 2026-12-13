@@ -23,6 +23,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        riderCare: resolve(__dirname, 'rider-care.html'),
         play: resolve(__dirname, 'play.html'),
         about: resolve(__dirname, 'about.html'),
         photography: resolve(__dirname, 'photography.html'),
