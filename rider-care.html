@@ -23,27 +23,44 @@
         <div class="workspace">
           <form class="controls" id="parameters">
             <div class="panel-heading"><h3>试试你的经验能帮到多少人</h3><button type="reset" class="reset">恢复默认 <span aria-hidden="true">↺</span></button></div>
-            <div class="control"><div class="control-title"><label for="orders">这条经验帮助了多少单</label><output for="orders" id="orders-value">200 <small>单</small></output></div><p>这条经过验证的经验，被多少订单复用？</p><input type="range" id="orders" name="orders" min="10" max="1000" step="10" value="200" aria-describedby="orders-range"><div class="range-labels" id="orders-range"><span>10 单</span><span>1,000 单</span></div></div>
-            <div class="control"><div class="control-title"><label for="minutes">每单少花多少时间</label><output for="minutes" id="minutes-value">4 <small>分钟</small></output></div><p>减少寻找、等待与绕行所花费的时间。</p><input type="range" id="minutes" name="minutes" min="1" max="10" step="1" value="4" aria-describedby="minutes-range"><div class="range-labels" id="minutes-range"><span>1 分钟</span><span>10 分钟</span></div></div>
-            <div class="control"><div class="control-title"><label for="hourly">省下的一小时值多少钱</label><output for="hourly" id="hourly-value">¥30 <small>/ 小时</small></output></div><p>用来估算时间价值，不是骑手的实际时薪。</p><input type="range" id="hourly" name="hourly" min="10" max="60" step="5" value="30" aria-describedby="hourly-range"><div class="range-labels" id="hourly-range"><span>¥10 / 小时</span><span>¥60 / 小时</span></div></div>
-            <div class="control"><div class="control-title"><label for="allocation">拿出多少比例奖励骑手</label><output for="allocation" id="allocation-value">20<small>%</small></output></div><p>从省下时间的理论价值中，拿出一部分奖励贡献者。</p><input type="range" id="allocation" name="allocation" min="5" max="50" step="5" value="20" aria-describedby="allocation-range"><div class="range-labels" id="allocation-range"><span>5%</span><span>50%</span></div></div>
+            <div class="control"><div class="control-title"><label for="orders">这条经验帮助了多少单</label><output for="orders" id="orders-value">200 <small>单</small></output></div><p>这条经过验证的经验，被多少订单复用？</p><input type="range" id="orders" name="orders" min="10" max="1000" step="10" value="200" aria-describedby="orders-range orders-basis"><div class="range-labels" id="orders-range"><span>10 单</span><span>1,000 单</span></div><p class="data-basis" id="orders-basis"><span>数据依据：</span>成都一个近万户的大型小区，日均外卖订单超过 3000 单（<a href="https://cbgc.scol.com.cn/news/8090463" target="_blank" rel="noopener noreferrer">华西社区报</a>）。200 单不到它一天订单量的 7%。</p></div>
+            <div class="control"><div class="control-title"><label for="minutes">每单少花多少时间</label><output for="minutes" id="minutes-value">3 <small>分钟</small></output></div><p>减少寻找、等待与绕行所花费的时间。</p><input type="range" id="minutes" name="minutes" min="1" max="10" step="1" value="3" aria-describedby="minutes-range minutes-basis"><div class="range-labels" id="minutes-range"><span>1 分钟</span><span>10 分钟</span></div><p class="data-basis" id="minutes-basis"><span>数据依据：</span>智能取餐柜，一栋楼 3 单约省 5 到 6 分钟，约 2 分钟一单（<a href="https://www.ithome.com/0/560/325.htm" target="_blank" rel="noopener noreferrer">IT之家</a>）；机器人加扫码进门，平均每单省 5 分钟（<a href="https://cbgc.scol.com.cn/news/8090463" target="_blank" rel="noopener noreferrer">华西社区报</a>）。默认取 3 分钟。案例用于参数参照，不代表本系统实测效果。</p></div>
+            <div class="control"><div class="control-title"><label for="hourly">省下的一小时值多少钱</label><output for="hourly" id="hourly-value">¥35 <small>/ 小时</small></output></div><p>用来估算时间价值，不是骑手的实际时薪。</p><input type="range" id="hourly" name="hourly" min="20" max="80" step="5" value="35" aria-describedby="hourly-range hourly-basis"><div class="range-labels" id="hourly-range"><span>¥20 / 小时</span><span>¥80 / 小时</span></div><p class="data-basis" id="hourly-basis"><span>数据依据：</span>美团 2025 年上半年高频骑手月收入 6949 至 10201 元，按每月 22 天 × 6 小时到 26 天 × 8 小时折算，约 ¥33 至 ¥77 每小时。¥35 取保守端。工时为折算假设，并非报道中的实测时薪。</p></div>
+            <div class="control"><div class="control-title"><label for="allocation">拿出多少比例奖励骑手</label><output for="allocation" id="allocation-value">20<small>%</small></output></div><p>从省下时间的理论价值中，拿出一部分奖励贡献者。</p><input type="range" id="allocation" name="allocation" min="5" max="50" step="5" value="20" aria-describedby="allocation-range allocation-basis"><div class="range-labels" id="allocation-range"><span>5%</span><span>50%</span></div><p class="data-basis" id="allocation-basis"><span>数据依据：</span>设计取值。参考：美团「难交付奖励」约为订单收入的 10%（骑手估算，<a href="https://www.yicai.com/video/103397056.html" target="_blank" rel="noopener noreferrer">第一财经</a>）。本模拟器以理论总价值为分配基数，20% 为设计假设。</p></div>
           </form>
           <section class="results" aria-labelledby="results-title">
             <div class="panel-heading"><h3 id="results-title">一条经验带来的改变</h3><span class="live-label"><span aria-hidden="true"></span>实时测算</span></div>
             <div class="metrics" aria-live="polite" aria-atomic="true">
-              <div class="metric time"><span>大家总共省下的时间</span><div><strong id="total-hours">13.33</strong><span class="unit">小时</span></div><p id="time-detail">200 单 × 4 分钟 ÷ 60</p></div>
-              <div class="metric"><span>省下时间带来的总价值</span><div><span class="currency">¥</span><strong id="total-value">400.00</strong></div><p>节省的总时间 × 每小时价值（理论估算）</p></div>
-              <div class="metric reward"><span>骑手可获得的贡献奖励</span><div><span class="currency">¥</span><strong id="reward-value">80.00</strong></div><p id="reward-detail">贡献者共享奖励池 · 总价值的 20%</p></div>
-              <div class="metric"><span>平台剩余理论收益</span><div><span class="currency">¥</span><strong id="remaining-value">320.00</strong></div><p>总价值扣除骑手奖励后的理论余额</p></div>
+              <div class="metric time"><span>大家总共省下的时间</span><div><strong id="total-hours">10.00</strong><span class="unit">小时</span></div><p id="time-detail">200 单 × 3 分钟 ÷ 60 = 10 小时</p></div>
+              <div class="metric"><span>省下时间带来的总价值</span><div><span class="currency">¥</span><strong id="total-value">350.00</strong></div><p id="value-detail">10 小时 × ¥35/小时 = ¥350</p></div>
+              <div class="metric reward"><span>骑手可获得的贡献奖励</span><div><span class="currency">¥</span><strong id="reward-value">70.00</strong></div><p id="reward-detail">¥350 × 20% = ¥70</p></div>
+              <div class="metric"><span>平台剩余理论收益</span><div><span class="currency">¥</span><strong id="remaining-value">280.00</strong></div><p id="remaining-detail">¥350 − ¥70 = ¥280</p></div>
             </div>
-            <div class="allocation"><div class="allocation-heading"><span>省下的价值，如何分配</span><span>合计 <b id="allocation-total">¥400.00</b></span></div><div class="allocation-bar" role="img" id="allocation-bar" aria-label="骑手贡献奖励占20%，平台剩余理论收益占80%"><div id="reward-bar" style="width:20%"></div><div id="remaining-bar" style="width:80%"></div></div><div class="legend"><span><i class="swatch reward-swatch" aria-hidden="true"></i>骑手贡献奖励 <b id="reward-percent">20%</b></span><span><i class="swatch" aria-hidden="true"></i>平台剩余理论收益 <b id="remaining-percent">80%</b></span></div></div>
-            <div class="result-note"><span aria-hidden="true">↳</span><p id="impact">一条经验被复用 200 次，可累计节省 800 分钟非驾驶时间。</p></div>
+            <div class="allocation"><div class="allocation-heading"><span>省下的价值，如何分配</span><span>合计 <b id="allocation-total">¥350.00</b></span></div><div class="allocation-bar" role="img" id="allocation-bar" aria-label="骑手贡献奖励占20%，平台剩余理论收益占80%"><div id="reward-bar" style="width:20%"></div><div id="remaining-bar" style="width:80%"></div></div><div class="legend"><span><i class="swatch reward-swatch" aria-hidden="true"></i>骑手贡献奖励 <b id="reward-percent">20%</b></span><span><i class="swatch" aria-hidden="true"></i>平台剩余理论收益 <b id="remaining-percent">80%</b></span></div></div>
+            <section class="formula-block" aria-labelledby="formula-title">
+              <h3 id="formula-title">计算公式</h3>
+              <p>节省时间（小时）= 受益订单数 × 每单节省分钟 ÷ 60</p>
+              <p>总价值 = 节省时间 × 每小时价值</p>
+              <p>贡献奖励 = 总价值 × 分配比例；平台剩余 = 总价值 − 贡献奖励</p>
+              <p>计算使用未取整的原始值，显示值四舍五入至两位小数。</p>
+            </section>
+            <div class="result-note"><span aria-hidden="true">↳</span><p id="impact">一条经验被复用 200 次，可累计节省 600 分钟非驾驶时间。</p></div>
           </section>
         </div>
         <p class="disclaimer"><span>模型说明</span> 本模拟器用于机制展示。骑手奖励为贡献者共享的奖励池，并非单个骑手所得；平台收益仅指扣除奖励后的理论余额，未计其他成本。所有金额均为理论测算，不代表实际收入或利润；节省时间仅指非驾驶环节，不以提高骑行速度为前提。</p>
+        <details class="calibration">
+          <summary>上线后如何用真实数据校准</summary>
+          <ul>
+            <li>受益订单数 → 经验发布后，这个地址实际收到提示的订单数</li>
+            <li>每单节省时间 → 同一地址在提示前后，从进小区到送达的平均时长差</li>
+            <li>每小时价值 → 当地骑手月收入 ÷ 有单时长</li>
+            <li>分配比例 → 用 A/B 测试比较不同比例下骑手的分享意愿</li>
+          </ul>
+        </details>
       </section>
       <section class="mechanism" aria-labelledby="mechanism-title"><div class="mechanism-title"><span class="eyebrow">经验如何成为共同资产</span><h2 id="mechanism-title">从个人发现，<br>到集体受益。</h2></div><ol class="steps"><li><span class="step-no">01</span><h3>贡献经验</h3><p>记录入口、停车点、取餐流程或最后一百米的配送路径。</p></li><li><span class="step-no">02</span><h3>验证与复用</h3><p>经验经验证后共享给后续骑手，减少重复探索与非驾驶耗时。</p></li><li><span class="step-no">03</span><h3>形成贡献奖励</h3><p>将复用产生的部分理论效率价值，分配至贡献奖励池。</p></li></ol></section>
     </main>
+    <p class="sources" id="sources">来源：<a href="https://paper.people.com.cn/mszk/pc/content/202607/06/content_30168685.html" target="_blank" rel="noopener noreferrer">美团研究院骑手收入数据（2025 上半年，媒体转引）</a>；<a href="https://cbgc.scol.com.cn/news/8090463" target="_blank" rel="noopener noreferrer">华西社区报</a>（成都洲际健康城）；<a href="https://www.ithome.com/0/560/325.htm" target="_blank" rel="noopener noreferrer">IT之家</a>；<a href="https://www.yicai.com/video/103397056.html" target="_blank" rel="noopener noreferrer">第一财经</a>。所有结果为示意测算。</p>
     <footer><span>骑手关怀 · 贡献经济机制研究</span><span>让有价值的知识，成为被鼓励的贡献。</span></footer>
   </div>
   <script type="module" src="/rider-care.js"></script>

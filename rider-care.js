@@ -6,6 +6,7 @@ export function calculate({ orders, minutes, hourly, allocation }) {
 }
 
 const number = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
 const integer = new Intl.NumberFormat('zh-CN');
 
 export function initializeSimulator(root = document) {
@@ -32,8 +33,10 @@ export function initializeSimulator(root = document) {
     set('total-value', number.format(result.value));
     set('reward-value', number.format(result.reward));
     set('remaining-value', number.format(result.remaining));
-    set('time-detail', `${integer.format(data.orders)} 单 × ${data.minutes} 分钟 ÷ 60`);
-    set('reward-detail', `贡献者共享奖励池 · 总价值的 ${data.allocation}%`);
+    set('time-detail', `${integer.format(data.orders)} 单 × ${data.minutes} 分钟 ÷ 60 = ${compact.format(result.hours)} 小时`);
+    set('value-detail', `${compact.format(result.hours)} 小时 × ¥${data.hourly}/小时 = ¥${compact.format(result.value)}`);
+    set('reward-detail', `¥${compact.format(result.value)} × ${data.allocation}% = ¥${compact.format(result.reward)}`);
+    set('remaining-detail', `¥${compact.format(result.value)} − ¥${compact.format(result.reward)} = ¥${compact.format(result.remaining)}`);
     set('allocation-total', `¥${number.format(result.value)}`);
     set('reward-percent', `${data.allocation}%`);
     set('remaining-percent', `${100 - data.allocation}%`);

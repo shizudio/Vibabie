@@ -17,3 +17,17 @@
 #remaining-bar,.legend .swatch:not(.reward-swatch){background:var(--platform)}
 #reward-percent{color:var(--rider)}
 #remaining-percent{color:var(--platform)}
+
+/* 补充依据与算式，延续现有文字、分隔线和版式。 */
+.control .data-basis{font-size:10px;line-height:1.85;color:var(--stone);margin:12px 0 0;overflow-wrap:anywhere}
+.data-basis>span{font-weight:500}
+.formula-block{border-top:1px solid var(--line);margin-top:25px;padding-top:20px}
+.formula-block h3{font-size:12px;margin-bottom:12px}
+.formula-block p{font-size:10px;line-height:1.9;color:var(--stone);margin:5px 0;overflow-wrap:anywhere}
+.calibration{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:24px;color:var(--stone);font-size:11px;line-height:1.9}
+.calibration summary{cursor:pointer;color:var(--ink);padding:14px 0;min-height:44px}
+.calibration summary:focus-visible{outline:2px solid var(--action);outline-offset:4px}
+.calibration ul{margin:0 0 18px;padding-left:20px}
+.calibration li{margin:6px 0}
+.sources{font-size:10px;line-height:1.9;color:var(--stone);margin:0 0 20px;overflow-wrap:anywhere}
+.sources a,.data-basis a{color:var(--action);text-decoration:underline;text-underline-offset:3px}
